@@ -1,0 +1,6 @@
+scenarios_m5/
+results_m5/
+__pycache__/
+.pytest_cache/
+*.pyc
+gurobi.log
