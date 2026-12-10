@@ -16,7 +16,8 @@ from .etape1_jours import resoudre_etape1, nouvel_env
 from .etape2_vrptw import construire_instance, resoudre_vrptw
 from .filtre_graphe import charger_graphe, groupes_vallees, liens_gardes, visites_valides
 from .io_m5 import INSTANCES, charger_donnees, ecrire_cumulatif, evaluer_route, jours_possibles
-from .post_traitement import (kpi, ligne_non_servi, lignes_cout_reel, lignes_tournee, raison_non_service)
+from .post_traitement import (fraiche_impossible, kpi, ligne_non_servi, lignes_cout_reel, lignes_tournee,
+                              raison_non_service)
 
 
 def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
@@ -32,6 +33,17 @@ def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
     # κ̄ = coût au km moyen des véhicules (disponibles) (M5 3.1 ; hypotheses_codeur.md H4)
     kappa_bar = (sum(v.cout_km_dt for v in don.vehicules) / len(don.vehicules)) if don.vehicules else 0.0
     D = {l.ligne_id: jours_possibles(l, points) for l in don.lignes}
+    # Pré-contrôle de fraîcheur avant l'étape 1 (décision de l'utilisatrice du 2026-12-10, H11) :
+    # une collecte de plante fraîche impossible seule avec sa limite de fraîcheur est non servie tout
+    # de suite (raison selon la priorité : jour_indisponible, acces, sinon fraicheur) et ne prend ni
+    # jour ni capacité ; les lignes sèches du même point continuent avec leur fenêtre normale.
+    retirees = {}
+    for l in don.lignes:
+        vh = veh_hub.get(l.hub_id, [])
+        if fraiche_impossible(l, vh, don):
+            retirees[l.ligne_id] = raison_non_service(l, D[l.ligne_id], vh, don)
+    if retirees:
+        print(f"[M5] pré-contrôle de fraîcheur : {len(retirees)} lignes fraîches non servies {sorted(retirees)}")
     inconnus = sorted({l.point_id for l in don.lignes if l.point_id not in points})
     if inconnus:
         print(f"[M5] avertissement : points absents de points.csv (lignes non servies) : {inconnus}")
@@ -44,7 +56,7 @@ def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
     graphe_charge = False
     try:
         for h in hubs:
-            lignes_h = [l for l in don.lignes if l.hub_id == h]
+            lignes_h = [l for l in don.lignes if l.hub_id == h and l.ligne_id not in retirees]
             if not lignes_h:
                 continue
             # ---------------- Étape 1 (M5 3.1)
@@ -105,7 +117,9 @@ def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
     # ---------------- Non servis (M5 3.7, 3.) : étape 1 (n = 1) et étape 2 (o = 1)
     rows_ns = []
     for l in sorted(don.lignes, key=lambda l: l.ligne_id):
-        if l.ligne_id not in servies:
+        if l.ligne_id in retirees:
+            rows_ns.append(ligne_non_servi(semaine, l, retirees[l.ligne_id]))
+        elif l.ligne_id not in servies:
             rows_ns.append(ligne_non_servi(semaine, l, raison_non_service(l, D[l.ligne_id], veh_hub.get(l.hub_id, []), don,
                                                                        groupe_visite.get(l.ligne_id))))
 

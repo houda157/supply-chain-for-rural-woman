@@ -92,37 +92,69 @@ def lignes_cout_reel(semaine: int, inst: Instance, v: Vehicule, seq: list, mat, 
 # ---------------------------------------------------------------------------
 # Raison de non-service (M5 3.7, 3.)
 # ---------------------------------------------------------------------------
+def _vehicules_acces(ligne, vehicules_hub: list, mat) -> list:
+    """Véhicules (disponibles, du hub) qui peuvent aller du hub au point et revenir."""
+    hub, p = ligne.hub_id, ligne.point_id
+    return [v for v in vehicules_hub
+            if mat.accessible(hub, p, v.type_matrice) and mat.accessible(p, hub, v.type_matrice)]
+
+
+def aller_retour_possible(ligne, a: int, b: int, vehicules_acces: list, donnees) -> bool:
+    """Un véhicule au moins peut faire l'aller-retour direct hub -> point -> hub avec la fenêtre [a, b] :
+    départ e_v, service du hub s_0, trajet arrondi, attente jusqu'à a, arrivée <= b, retour <= l_v (H12)."""
+    mat, points = donnees.matrices, donnees.points
+    hub, p = ligne.hub_id, ligne.point_id
+    pt = points[p]
+    hub_pt = points.get(hub)
+    s0 = hub_pt.s if hub_pt is not None else 0
+    if a > b:
+        return False
+    for v in vehicules_acces:
+        typ = v.type_matrice
+        Ti = max(a, v.heure_debut_min + s0 + mat.t(hub, p, typ))
+        if Ti <= b and Ti + pt.s + mat.t(p, hub, typ) <= v.heure_fin_min:
+            return True
+    return False
+
+
+def fraiche_impossible(ligne, vehicules_hub: list, donnees) -> bool:
+    """Pré-contrôle de fraîcheur (décision de l'utilisatrice, H11) : vrai pour une collecte de plante
+    fraîche qui ne peut pas être servie seule avec sa fenêtre [a_i, min(b_i, limite de fraîcheur)]
+    (fenêtre vide, ou aucun aller-retour direct admissible, ou aucun accès)."""
+    if borne_fraicheur(ligne, donnees.produits, donnees.params) is None:
+        return False
+    pt = donnees.points.get(ligne.point_id)
+    if pt is None:
+        return True
+    a, b = fenetre(pt, [ligne], donnees.produits, donnees.params)
+    return not aller_retour_possible(ligne, a, b, _vehicules_acces(ligne, vehicules_hub, donnees.matrices), donnees)
+
+
 def raison_non_service(ligne, D: list, vehicules_hub: list, donnees, lignes_visite: list | None = None) -> str:
     """Première raison vraie dans l'ordre : jour_indisponible, acces, fraicheur, fenetre, sinon capacite.
 
     lignes_visite : lignes regroupées avec elle dans une visite de l'étape 2 (la fenêtre de la visite
-    est alors celle utilisée, hypotheses_codeur.md H12) ; par défaut la ligne seule."""
+    est alors celle utilisée, H12) ; par défaut la ligne seule."""
     lv = lignes_visite or [ligne]
     mat, points, params = donnees.matrices, donnees.points, donnees.params
     # jour_indisponible : D_l vide
     if not D:
         return "jour_indisponible"
-    hub, p = ligne.hub_id, ligne.point_id
-    pt = points.get(p)
+    pt = points.get(ligne.point_id)
     # acces : aucun véhicule (disponible, du hub) ne peut aller du hub au point et revenir
-    acc = [v for v in vehicules_hub
-           if mat.accessible(hub, p, v.type_matrice) and mat.accessible(p, hub, v.type_matrice)]
+    acc = _vehicules_acces(ligne, vehicules_hub, mat)
     if pt is None or not acc:
         return "acces"
-    # fraicheur : fenêtre vide après le délai des plantes fraîches
-    bfs = [bf for bf in (borne_fraicheur(x, donnees.produits, params) for x in lv) if bf is not None]
-    if bfs and pt.a > math.floor(min([pt.b] + bfs) + 1e-9):
+    a, b = fenetre(pt, lv, donnees.produits, params)
+    # fraicheur : la visite contient une collecte de plante fraîche et, avec la limite de fraîcheur,
+    # sa fenêtre est vide ou l'aller-retour direct est impossible (décision de l'utilisatrice, H11)
+    fraiche = any(borne_fraicheur(x, donnees.produits, params) is not None for x in lv)
+    if fraiche and not aller_retour_possible(ligne, a, b, acc, donnees):
         return "fraicheur"
     # fenetre : aucun lien possible en temps (aucun aller-retour hub -> point -> hub admissible)
-    a, b = fenetre(pt, lv, donnees.produits, params)
-    hub_pt = points.get(hub)
-    s0 = hub_pt.s if hub_pt is not None else 0
-    for v in acc:
-        typ = v.type_matrice
-        Ti = max(a, v.heure_debut_min + s0 + mat.t(hub, p, typ))
-        if Ti <= b and Ti + pt.s + mat.t(p, hub, typ) <= v.heure_fin_min:
-            return "capacite"
-    return "fenetre"
+    if not aller_retour_possible(ligne, a, b, acc, donnees):
+        return "fenetre"
+    return "capacite"
 
 
 def ligne_non_servi(semaine: int, ligne, raison: str) -> dict:
