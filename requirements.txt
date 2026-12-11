@@ -5,3 +5,7 @@ rich
 streamlit>=1.68
 altair
 openpyxl
+networkx>=3.0
+pydantic>=2
+pyyaml>=6
+pyarrow>=14
