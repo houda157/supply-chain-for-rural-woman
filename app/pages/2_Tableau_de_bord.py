@@ -43,17 +43,25 @@ for i in range(0, 6, 2):
 
 st.markdown("### Évolution par semaine")
 s = I.series_hebdo(run)
+
+
+def courbe(titre: str, df) -> None:
+    # Instructions explicites : une expression « a if c else b » seule sur sa ligne serait
+    # affichée telle quelle par la « magie » de Streamlit.
+    st.markdown(f"**{titre}**")
+    if len(df):
+        st.line_chart(df, height=240)
+    else:
+        st.caption(I.INDISPONIBLE)
+
+
 c1, c2 = st.columns(2)
 with c1:
-    st.markdown("**Coût M4 (estimé) et M5 (réel)**")
-    st.line_chart(s["couts"], height=240) if len(s["couts"]) else st.caption(I.INDISPONIBLE)
-    st.markdown("**kg non servis (M4 + M5)**")
-    st.line_chart(s["non_servis"], height=240) if len(s["non_servis"]) else st.caption(I.INDISPONIBLE)
+    courbe("Coût M4 (estimé) et M5 (réel)", s["couts"])
+    courbe("kg non servis (M4 + M5)", s["non_servis"])
 with c2:
-    st.markdown("**Taux de service M2**")
-    st.line_chart(s["service"], height=240) if len(s["service"]) else st.caption(I.INDISPONIBLE)
-    st.markdown("**Utilisation de la flotte par hub (M4)**")
-    st.line_chart(s["flotte"], height=240) if len(s["flotte"]) else st.caption(I.INDISPONIBLE)
+    courbe("Taux de service M2", s["service"])
+    courbe("Utilisation de la flotte par hub (M4)", s["flotte"])
 
 st.markdown(f"### Prix d'ombre non nuls · semaine {semaine}")
 st.caption("Gain (DT) d'un kg de capacité en plus sur une contrainte saturée de M4 (prix_ombre.csv).")

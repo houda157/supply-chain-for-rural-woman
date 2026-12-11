@@ -27,14 +27,14 @@ aff = t.copy()
 for c in ("kg déclarés", "kg vendus", "kg déposés"):
     aff[c] = aff[c].map(lambda v: I.fmt(v, "kg"))
 aff["part vendue"] = aff["part vendue"].map(lambda v: I.fmt(v, pct=True))
-aff["revenu d'affichage (DT)"] = aff["revenu d'affichage (DT)"].map(lambda v: I.fmt(v, "DT", dec=0))
+aff["revenu d’affichage (DT)"] = aff["revenu d’affichage (DT)"].map(lambda v: I.fmt(v, "DT", dec=0))
 aff["hub"] = aff["hub"].fillna(I.INDISPONIBLE)
 st.dataframe(aff, hide_index=True, width="stretch")
 st.caption("Revenu d'affichage = prix catalogue (produits.csv) × (1 − commission du produit la semaine de vente, "
            "prix_semaine.csv) × kg vendus (affectations_M2.csv). **Calcul d'affichage**, pas une sortie de module.")
 
 st.markdown("### Revenu d'affichage par productrice")
-rev = t.set_index("productrice_id")["revenu d'affichage (DT)"].dropna()
+rev = t.set_index("productrice_id")["revenu d’affichage (DT)"].dropna()
 if rev.empty:
     st.caption(I.INDISPONIBLE)
 else:

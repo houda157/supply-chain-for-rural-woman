@@ -534,7 +534,7 @@ def table_productrices(run) -> pd.DataFrame:
     dec = pd.to_numeric(out["kg déclarés"], errors="coerce")
     ven = pd.to_numeric(out["kg vendus"], errors="coerce")
     out["part vendue"] = (ven / dec).where(dec > 0)
-    out["revenu d'affichage (DT)"] = out["productrice_id"].map(revenus_affichage(run, ap))
+    out["revenu d’affichage (DT)"] = out["productrice_id"].map(revenus_affichage(run, ap))
     return out.reset_index(drop=True)
 
 
