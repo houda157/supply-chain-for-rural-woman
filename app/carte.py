@@ -1,397 +1,264 @@
-"""Carte de décision (Folium) : une fonction par couche, `construire` assemble le tout.
+"""Carte de décision : prépare les données du composant MapLibre `composant_carte/` et les vignettes SVG.
 
-Chaque couche est un `folium.FeatureGroup` ; `fg.nb_objets` compte les objets métier dessinés
-(un hub, un site, une tournée…) pour les tests. Les info-bulles commencent par le `point_id`
-de l'objet : le panneau d'inspection le retrouve ainsi après un clic.
+Le composant reçoit tous les runs d'un coup : changer de scénario, de semaine ou de jour ne recharge
+pas la carte et garde le cadrage. Une valeur absente vaut None (« indisponible » à l'écran), jamais 0.
 """
 from __future__ import annotations
 
-import copy
+import base64
 import html
 import json
-import os
-import re
+import math
 from pathlib import Path
 
-import folium
 import pandas as pd
 import streamlit as st
-from branca.element import MacroElement, Template
-from folium.plugins import PolyLineTextPath
+import streamlit.components.v1 as components
 
 import fichiers as F
 import indicateurs as I
+import scenarios_meta as SM
 
-COUCHES = ["Hubs ouverts", "Sites candidats non retenus", "Productrices", "Clients", "Rattachements",
-           "Tournées du jour", "Navettes et canaux externes", "Non servis", "Scénario de secours M1"]
-
-
-# --------------------------------------------------------------------------- outils
-def _e(x) -> str:
-    return html.escape("" if x is None else str(x))
+ICI = Path(__file__).resolve().parent
+TRACES = ICI / "donnees" / "chemins_osm.json"
+# La couleur suit le site, quel que soit le scénario (trois premières : distinctes pour les daltoniens).
+COULEURS_SITES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"]
 
 
-def _popup(titre: str, lignes: list[tuple[str, str]], largeur: int = 260) -> folium.Popup:
-    corps = "".join(f"<tr><td style='color:#64748b;padding-right:8px'>{_e(k)}</td><td><b>{_e(v)}</b></td></tr>"
-                    for k, v in lignes)
-    return folium.Popup(f"<div style='font-family:sans-serif;font-size:12px'><b>{_e(titre)}</b>"
-                        f"<table style='margin-top:4px'>{corps}</table></div>", max_width=largeur)
+# --------------------------------------------------------------------------- tracés routiers
+@st.cache_data(show_spinner=False)
+def _traces(mtime: float) -> dict:
+    return json.loads(TRACES.read_text(encoding="utf-8"))
 
 
-def _fg(nom: str, show: bool = True) -> folium.FeatureGroup:
-    fg = folium.FeatureGroup(name=nom, show=show)
-    fg.nb_objets = 0
-    return fg
+def traces(run) -> dict:
+    """{'A>B': [polyline, km]} si les tracés OSM ont été calculés pour les mêmes points que le run, sinon {}."""
+    if not TRACES.exists():
+        return {}
+    d, xy = _traces(TRACES.stat().st_mtime), I.coords(run)
+    if not xy or any(k not in d["points"] or max(abs(a - b) for a, b in zip(v, d["points"][k])) > 1e-4
+                     for k, v in xy.items()):
+        return {}
+    return d["routes"]
 
 
-def _croix(xy, couleur: str, tooltip: str, popup=None, taille: int = 18) -> folium.Marker:
-    icone = folium.DivIcon(html=f"<div style='color:{couleur};font:700 {taille}px/1 sans-serif;"
-                                f"text-shadow:0 0 2px #fff,0 0 2px #fff'>✕</div>",
-                           icon_size=(taille, taille), icon_anchor=(taille // 2, taille // 2))
-    return folium.Marker(xy, icon=icone, tooltip=tooltip, popup=popup)
+def source_traces() -> str:
+    return _traces(TRACES.stat().st_mtime)["source"] if TRACES.exists() else ""
 
 
-# --------------------------------------------------------------------------- couches
-def couche_hubs(run) -> folium.FeatureGroup:
-    fg = _fg("Hubs ouverts")
-    for r in I.hubs_ouverts(run).itertuples():
-        xy, tip = (r.lat, r.lon), f"{r.hub_id} · {r.nom} · hub ouvert"
-        cats = ", ".join(c for c in ("frais", "seche", "fini") if getattr(r, f"accepte_{c}", 0) == 1) or I.INDISPONIBLE
-        lignes_pop = [
-            ("Option", r.option_construction),
-            ("Stockage", I.fmt(r.capacite_stockage_kg, "kg", dec=0)),
-            ("Traitement", I.fmt(r.capacite_traitement_kg_semaine, "kg/sem.", dec=0)),
-            ("Catégories", cats)]
-        pop = lambda: _popup(f"{r.hub_id} · {r.nom}", lignes_pop)  # noqa: E731 - un Popup par marqueur
-        folium.CircleMarker(xy, radius=22, stroke=False, fill=True, fill_color=I.EMERAUDE, fill_opacity=0.25,
-                            tooltip=tip, popup=pop()).add_to(fg)
-        folium.CircleMarker(xy, radius=10, color="#ffffff", weight=2, fill=True, fill_color=I.EMERAUDE,
-                            fill_opacity=1, tooltip=tip, popup=pop()).add_to(fg)
-        folium.Marker(xy, tooltip=tip, icon=folium.DivIcon(
-            html=(f"<div style='font:600 12px sans-serif;color:{I.TEXTE};background:#ffffffe6;border:1px solid "
-                  f"{I.EMERAUDE};border-radius:4px;padding:1px 5px;white-space:nowrap;display:inline-block'>"
-                  f"{_e(r.hub_id)} · {_e(r.option_construction)}</div>"),
-            icon_size=(140, 20), icon_anchor=(-14, 28))).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+def decoder(s: str) -> list[tuple[float, float]]:
+    out, i, cur = [], 0, [0, 0]
+    while i < len(s):
+        for k in (0, 1):
+            r = dec = 0
+            while True:
+                c = ord(s[i]) - 63
+                i += 1
+                r |= (c & 0x1F) << dec
+                dec += 5
+                if c < 0x20:
+                    break
+            cur[k] += ~(r >> 1) if r & 1 else r >> 1
+        out.append((cur[0] / 1e5, cur[1] / 1e5))
+    return out
 
 
-def couche_sites(run) -> folium.FeatureGroup:
-    fg = _fg("Sites candidats non retenus")
-    for s in I.sites_non_retenus(run):
-        if s["xy"] is None:
-            continue
-        lignes = []
-        for o in s["options"].itertuples():
-            lignes += [(f"{o.option_construction} · capex", I.fmt(getattr(o, "capex_dt", None), "DT", dec=0)),
-                       ("  opex fixe", I.fmt(getattr(o, "opex_fixe_dt_an", None), "DT/an", dec=0)),
-                       ("  stockage / traitement",
-                        f"{I.fmt(getattr(o, 'capacite_stockage_kg', None), dec=0)} kg / "
-                        f"{I.fmt(getattr(o, 'capacite_traitement_kg_semaine', None), dec=0)} kg/sem.")]
-        folium.CircleMarker(s["xy"], radius=9, color=I.ARDOISE, weight=2, fill=True, fill_color="#ffffff",
-                            fill_opacity=0.01, tooltip=f"{s['hub_id']} · {s['nom']} · candidat non retenu",
-                            popup=_popup(f"{s['hub_id']} · {s['nom']} (non retenu)", lignes, 320)).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+def couleurs_sites(run) -> dict[str, str]:
+    s = F.lire(run, F.SITES_HUBS)
+    ids = sorted(s["hub_id"].unique()) if "hub_id" in s else sorted(I.couleurs_hubs(run))
+    return {h: COULEURS_SITES[i % len(COULEURS_SITES)] for i, h in enumerate(ids)}
 
 
-def couche_productrices(run, semaine: int, couleurs: dict) -> folium.FeatureGroup:
-    fg = _fg("Productrices")
-    df = I.productrices(run, semaine)
-    for r in (df.dropna(subset=["lat", "lon"]) if len(df) else df).itertuples():
-        c = couleurs.get(r.hub_id, I.SANS_HUB)
-        pop = _popup(f"{r.point_id} · {r.nom}", [
-            ("Zone de cueillette", r.zone_cueillette_id or I.INDISPONIBLE), ("Hub", r.hub_id or I.INDISPONIBLE),
-            (f"kg vendus (sem. {semaine})", I.fmt(r.kg_vendus, "kg")),
-            (f"kg déposés (sem. {semaine})", I.fmt(r.kg_deposes, "kg")),
-            ("Accès", "4x4 seulement" if r.acces_4x4 else "camionnette")])
-        folium.CircleMarker((r.lat, r.lon), radius=5.5, fill=True, fill_color=c, fill_opacity=0.95,
-                            color=I.TEXTE if r.acces_4x4 else "#ffffff", weight=3 if r.acces_4x4 else 1,
-                            tooltip=f"{r.point_id} · {r.nom}", popup=pop).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+# --------------------------------------------------------------------------- données du composant
+def _net(v):
+    """Valeur transmissible en JSON : NaN et NA deviennent None."""
+    if isinstance(v, dict):
+        return {str(k): _net(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_net(x) for x in v]
+    if v is None or v is pd.NA:
+        return None
+    if hasattr(v, "item"):
+        v = v.item()
+    if isinstance(v, float):
+        return None if math.isnan(v) else round(v, 4)
+    return v
 
 
-def couche_clients(run, semaine: int, couleurs: dict) -> folium.FeatureGroup:
-    fg = _fg("Clients")
-    df = I.clients(run, semaine)
-    for r in (df.dropna(subset=["lat", "lon"]) if len(df) else df).itertuples():
-        c = couleurs.get(r.hub_id, I.SANS_HUB)
-        tip = f"{r.point_id} · {r.nom} ({r.sous_type})"
-        pop = _popup(f"{r.point_id} · {r.nom}", [("Type", r.sous_type), ("Zone", r.zone_id),
-                                                  ("Hub de la zone", r.hub_id or I.INDISPONIBLE),
-                                                  (f"kg livrés (sem. {semaine})", I.fmt(r.kg_livres, "kg"))])
-        if r.sous_type in ("labo", "marche"):
-            folium.Marker((r.lat, r.lon), tooltip=tip, popup=pop, icon=folium.DivIcon(
-                html=f"<div style='width:12px;height:12px;background:{c};border:1.5px solid #fff;"
-                     f"box-shadow:0 0 0 1px {I.TEXTE}66'></div>", icon_size=(12, 12), icon_anchor=(6, 6))).add_to(fg)
-        else:
-            folium.CircleMarker((r.lat, r.lon), radius=5, fill=True, fill_color=c, fill_opacity=0.95,
-                                color="#ffffff", weight=1, tooltip=tip, popup=pop).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+def _lignes(df: pd.DataFrame, cols: list[str]) -> list[dict]:
+    cols = [c for c in cols if c in df.columns]
+    return df[cols].to_dict("records") if len(df) else []
 
 
-def couche_rattachements(run, couleurs: dict) -> folium.FeatureGroup:
-    fg = _fg("Rattachements")
-    xy = I.coords(run)
-    for pid, hub in I.hub_des_productrices(run).items():
-        if pid in xy and hub in xy:
-            folium.PolyLine([xy[pid], xy[hub]], color=couleurs.get(hub, I.SANS_HUB), weight=1.5, opacity=0.5).add_to(fg)
-            fg.nb_objets += 1
-    cl = I.clients(run, None)
-    for r in cl.itertuples() if len(cl) else []:
-        if r.point_id in xy and r.hub_id in xy:
-            folium.PolyLine([xy[r.point_id], xy[r.hub_id]], color=couleurs.get(r.hub_id, I.SANS_HUB), weight=1.5,
-                            opacity=0.5, dash_array="4 5").add_to(fg)
-            fg.nb_objets += 1
-    return fg
+def _non_livres(run, t: int) -> list[dict]:
+    """Points avec des kg non livrés : M4 et M5 (I.non_servis), plus les commandes que M2 a refusées."""
+    L = _lignes(I.non_servis(run, t), ["point_id", "modules", "raisons", "kg"])
+    n2 = F.lire(run, F.NON_SERVIS_M2, t)
+    if len(n2):
+        n2 = n2.assign(point_id=n2["commande_id"].map(I.client_des_commandes(run))).dropna(subset=["point_id"])
+        L += [{"point_id": k, "modules": "M2", "raisons": "offre", "kg": v}
+              for k, v in n2.groupby("point_id")["kg_non_servis"].sum().items() if v > 1e-6]
+    return L
 
 
-def couche_tournees(run, semaine: int, jour: int, couleurs: dict) -> folium.FeatureGroup:
-    fg = _fg("Tournées du jour")
-    routes = I.chemins(run)
-    for t in I.tournees_jour(run, semaine, jour):
-        pts = I.trace(t, run, routes)
-        if len(pts) < 2:
-            continue
-        c = couleurs.get(t["hub_id"], I.SANS_HUB)
-        tip = (f"Tournée {t['vehicule_id']} ({t['type_vehicule'] or '?'}) · {t['instance']} · hub {t['hub_id']} · "
-               f"départ {I.heure(t['depart'])} · retour {I.heure(t['retour'])} · "
-               f"charge max {I.fmt(t['charge_max'], 'kg')} · {t['nb_arrets']} arrêts")
-        ligne = folium.PolyLine(pts, color=c, weight=3.5, opacity=0.9, tooltip=tip,
-                                dash_array=None if t["instance"] == "livraison" else "8 6")
-        ligne.add_to(fg)
-        PolyLineTextPath(ligne, "      ►      ", repeat=True, offset=5,
-                         attributes={"fill": c, "font-size": "12"}).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+def donnees_semaine(run, t: int) -> dict:
+    hubs = list(I.couleurs_hubs(run))
+    tours = []
+    tn = F.lire(run, F.TOURNEES, t)
+    for j in sorted(tn["jour"].dropna().unique()) if "jour" in tn else []:
+        for x in I.tournees_jour(run, t, int(j)):
+            g = tn[(tn["jour"] == j) & (tn["vehicule_id"] == x["vehicule_id"]) &
+                   (tn["instance"] == x["instance"])].sort_values("rang")
+            tours.append({"j": int(j), "v": x["vehicule_id"], "type": x["type_vehicule"], "inst": x["instance"],
+                          "hub": x["hub_id"], "pts": x["points"], "h": list(g.get("heure_arrivee_min", [])),
+                          "max": x["charge_max"], "n": x["nb_arrets"]})
+    flux = []
+    nav = I.navettes(run, t)
+    for (o, d), g in nav.groupby(["hub_id", "point_id"]) if len(nav) else []:
+        flux.append({"type": "NAVETTE", "o": o, "d": d, "kg": g["quantite_kg"].sum(), "cout": None, "n": len(g)})
+    ce = I.envois_canaux(run, t)
+    for (o, d, c), g in ce.groupby(["hub_id", "client_id", "canal_id"]) if len(ce) else []:
+        flux.append({"type": c, "o": o, "d": d, "kg": g["quantite_kg"].sum(), "cout": g["cout_dt"].sum(), "n": len(g)})
+    st_ = F.lire(run, F.STOCK_HUBS, t + 1)
+    po = F.lire(run, F.PRIX_OMBRE, t)
+    cmd = F.lire(run, F.COMMANDES, t)
+    b = I.bilan_hebdo(run)
+    return {
+        "vendus": I.kg_vendus(run, t) if F.existe(run, F.AFFECTATIONS_M2) else None,
+        "deposes": I.kg_deposes(run, t) if F.existe(run, F.TRANSFERTS_M3) else None,
+        "livres": I.kg_livres_clients(run, t),
+        "commandes": ({k: [len(g), g["quantite_kg"].sum()] for k, g in cmd.groupby("client_id")} if len(cmd) else None),
+        "hubs": {h: {"traitement": I.kpi_valeur(run, "M4", "utilisation_traitement", t, h),
+                     "flotte": I.kpi_valeur(run, "M4", "utilisation_flotte", t, h),
+                     "stock": st_.loc[st_["hub_id"] == h, "kg"].sum() if len(st_) else None,
+                     "ombre": _lignes(po[po["element_id"] == h] if len(po) else po, ["contrainte", "valeur_dt_kg"])}
+                 for h in hubs},
+        "tours": tours, "flux": flux,
+        "ns": _non_livres(run, t),
+        "bilan": b.loc[t].to_dict() if t in b.index else None,
+    }
 
 
-def couche_flux_externes(run, semaine: int) -> folium.FeatureGroup:
-    fg = _fg("Navettes et canaux externes")
-    xy = I.coords(run)
-    nav = I.navettes(run, semaine)
-    if len(nav):
-        for (orig, dest), g in nav.groupby(["hub_id", "point_id"]):
-            if orig in xy and dest in xy:
-                tarif = I.tarif_navette(run, semaine, orig, dest)
-                tip = (f"Navette {orig} → {dest} · {I.fmt(g['quantite_kg'].sum(), 'kg')} · "
-                       f"commandes {'; '.join(g['commande_ids'].astype(str))} · "
-                       f"coût : tarif R2 {I.fmt(tarif, 'DT/kg', dec=3)}")
-                folium.PolyLine([xy[orig], xy[dest]], color=I.NAVETTE, weight=6, opacity=0.75, tooltip=tip).add_to(fg)
-                fg.nb_objets += 1
-    ce = I.envois_canaux(run, semaine)
-    if len(ce):
-        for (hub, cli, canal), g in ce.groupby(["hub_id", "client_id", "canal_id"]):
-            if hub in xy and cli in xy:
-                tip = (f"Canal {canal} · {hub} → {cli} · commandes {', '.join(g['commande_id'])} · "
-                       f"{I.fmt(g['quantite_kg'].sum(), 'kg')} · coût {I.fmt(g['cout_dt'].sum(), 'DT', dec=2)}")
-                folium.PolyLine([xy[hub], xy[cli]], color=I.COULEURS_CANAUX.get(canal, I.ARDOISE), weight=2.5,
-                                opacity=0.85, dash_array="2 6", tooltip=tip).add_to(fg)
-                fg.nb_objets += 1
-    return fg
-
-
-def couche_non_servis(run, semaine: int) -> folium.FeatureGroup:
-    fg = _fg("Non servis")
-    xy, noms = I.coords(run), I.noms_points(run)
-    for r in I.non_servis(run, semaine).itertuples():
+def donnees_run(run) -> dict:
+    """Tout ce que la carte affiche d'un run."""
+    run = Path(run)
+    p, hubs_df = F.lire(run, F.POINTS), I.hubs_ouverts(run)
+    acc, att, zh = I.acces_4x4_seulement(run), I.hub_des_productrices(run), I.hub_des_zones(run)
+    ouverts = set(hubs_df["hub_id"]) if len(hubs_df) else set()
+    xy, pts = I.coords(run), {}
+    for r in p.itertuples() if len(p) else []:
         if r.point_id not in xy:
             continue
-        pop = _popup(f"{r.point_id} · {noms.get(r.point_id, '')} · non servi", [
-            ("Module", r.modules), ("Raison", r.raisons), ("kg", I.fmt(r.kg, "kg")),
-            ("Commandes", r.commandes[:200])], 320)
-        _croix(xy[r.point_id], I.ALERTE, f"{r.point_id} · non servi ({r.modules} : {r.raisons})", pop).add_to(fg)
-        fg.nb_objets += 1
-    return fg
+        tp = r.type_point if r.type_point != "hub" else ("hub" if r.point_id in ouverts else "site")
+        pts[r.point_id] = {"t": tp, "nom": r.nom, "sous": r.sous_type, "xy": xy[r.point_id], "zone": r.zone_id,
+                           "cueillette": r.zone_cueillette_id, "q4": r.point_id in acc,
+                           "hub": att.get(r.point_id) if tp == "productrice" else zh.get(r.zone_id)
+                           if tp == "client" else None}
+    par_zone: dict[str, list] = {}
+    for k, v in pts.items():
+        if v["t"] == "client":
+            par_zone.setdefault(v["zone"], []).append(k)
+    secours = {}
+    for s in I.scenarios_m1(run)[1:]:
+        secours[s] = [[q, r.hub_id or None] for r in I.secours(run, s).itertuples()
+                      for q in ([r.element_id] if r.type_element == "productrice" else par_zone.get(r.element_id, []))]
+    inf = SM.infos(run.name)
+    return _net({
+        "id": run.name, "num": inf["num"], "titre": inf["titre"], "resume": inf["resume"],
+        "changement": inf["changement"], "jours": I.jours_ouvres(run), "points": pts,
+        "couleurs": couleurs_sites(run),
+        "hubs": {r["hub_id"]: {**r, "cout_collecte": I.kpi_valeur(run, "M1", "cout_collecte_estime_kg", None, r["hub_id"])}
+                 for r in _lignes(hubs_df, ["hub_id", "option_construction", "capacite_stockage_kg",
+                                            "capacite_traitement_kg_semaine"])},
+        "sites": {s["hub_id"]: _lignes(s["options"], list(s["options"].columns)) for s in I.sites_non_retenus(run)},
+        "secours": secours, "sem": {t: donnees_semaine(run, t) for t in I.semaines(run)},
+    })
 
 
-def couche_secours(run, scenario: str) -> folium.FeatureGroup:
-    fg = _fg("Scénario de secours M1", show=scenario != "S0")
-    a = I.secours(run, scenario)
-    if a.empty:
-        return fg
-    xy = I.coords(run)
-    cl = I.clients(run, None)
-    par_zone = cl.groupby("zone_id")["point_id"].apply(list).to_dict() if len(cl) else {}
-    for r in a.itertuples():
-        cibles = [r.element_id] if r.type_element == "productrice" else par_zone.get(r.element_id, [])
-        for pid in cibles:
-            if pid not in xy:
+@st.cache_data(show_spinner="Préparation de la carte…", max_entries=8)
+def donnees_carte(noms: tuple[str, ...], signatures: tuple) -> dict:
+    """Runs et tracés nécessaires ; `signatures` (dates des fichiers) sert de clé de cache."""
+    runs, routes = [], {}
+    for n in noms:
+        d = donnees_run(n)
+        tr, paires = traces(n), set()
+        for s in d["sem"].values():
+            for x in s["tours"]:
+                paires |= {f"{a}>{b}" for a, b in zip(x["pts"], x["pts"][1:])}
+            paires |= {f"{x['o']}>{x['d']}" for x in s["flux"]}
+        for k, v in d["points"].items():
+            if v["hub"]:
+                paires.add(f"{k}>{v['hub']}")
+        d["routier"] = bool(tr)
+        routes.update({k: tr[k][0] for k in paires if k in tr})
+        runs.append(d)
+    return {"runs": runs, "routes": routes, "source_routes": source_traces(), "reference": SM.REFERENCE}
+
+
+_composant = components.declare_component("carte_decision", path=str(ICI / "composant_carte"))
+
+
+def afficher(runs: list[Path], run: Path, semaine: int | None, sur_changement=None) -> None:
+    noms = tuple(str(r) for r in runs)
+    d = donnees_carte(noms, tuple(F.signature(r) for r in runs))
+    _composant(donnees=d, run=run.name, semaine=semaine, key="carte", on_change=sur_changement)
+
+
+# --------------------------------------------------------------------------- vignettes
+@st.cache_data(show_spinner=False, max_entries=32)
+def vignette(run: str, signature: tuple, semaine: int, largeur: int = 440, hauteur: int = 250) -> str:
+    """Petit plan SVG du run : tournées de la semaine sur les routes, hubs, points et clients non servis."""
+    d = donnees_run(run)
+    s = d["sem"].get(str(semaine)) or next(iter(d["sem"].values()), None)
+    if not d["points"] or s is None:
+        return ""
+    xs = [v["xy"][1] for v in d["points"].values()]
+    ys = [v["xy"][0] for v in d["points"].values()]
+    kx = math.cos(math.radians(sum(ys) / len(ys)))
+    ech = min((largeur - 40) / ((max(xs) - min(xs)) * kx), (hauteur - 40) / (max(ys) - min(ys)))
+    ox = (largeur - (max(xs) - min(xs)) * kx * ech) / 2
+    oy = (hauteur - (max(ys) - min(ys)) * ech) / 2
+
+    def px(la, lo):
+        return round(ox + (lo - min(xs)) * kx * ech, 1), round(oy + (max(ys) - la) * ech, 1)
+
+    tr, deja, traits = traces(run), set(), []
+    for x in s["tours"]:
+        for a, b in zip(x["pts"], x["pts"][1:]):
+            if (cle := (min(a, b), max(a, b), x["hub"])) in deja:
                 continue
-            if r.hub_id and r.hub_id in xy:
-                folium.PolyLine([xy[pid], xy[r.hub_id]], color=I.SECOURS, weight=2.2, opacity=0.85,
-                                dash_array=None if r.type_element == "productrice" else "4 5",
-                                tooltip=f"Secours {scenario} : {pid} → {r.hub_id}").add_to(fg)
-            else:
-                etat = "non collectée" if r.type_element == "productrice" else "non servie"
-                _croix(xy[pid], I.SECOURS, f"{pid} · {etat} en {scenario}", taille=16).add_to(fg)
-            fg.nb_objets += 1
-    return fg
-
-
-# --------------------------------------------------------------------------- légende
-class Legende(MacroElement):
-    """Bloc HTML fixe en bas à droite, injecté comme contrôle Leaflet (rendu aussi par st_folium)."""
-    _template = Template("""
-        {% macro script(this, kwargs) %}
-        var legende_{{ this.get_name() }} = L.control({position: 'bottomright'});
-        legende_{{ this.get_name() }}.onAdd = function (map) {
-            var d = L.DomUtil.create('div', 'legende-projetro');
-            d.innerHTML = {{ this.contenu_js }};
-            L.DomEvent.disableClickPropagation(d);
-            return d;
-        };
-        legende_{{ this.get_name() }}.addTo({{ this._parent.get_name() }});
-        {% endmacro %}
-    """)
-
-    def __init__(self, contenu: str):
-        super().__init__()
-        self._name = "Legende"
-        self.contenu_js = json.dumps(contenu)
-
-
-def _legende_html(couleurs: dict, vol_oiseau: bool, scenario: str) -> str:
-    def puce(style, label):
-        return f"<div style='display:flex;align-items:center;gap:6px;margin:2px 0'>{style}<span>{label}</span></div>"
-    rond = lambda c, b="#fff", w=1, s=10: (f"<span style='display:inline-block;width:{s}px;height:{s}px;border-radius:50%;"  # noqa: E731
-                                           f"background:{c};border:{w}px solid {b}'></span>")
-    trait = lambda c, dash=False, w=3: (f"<span style='display:inline-block;width:22px;border-top:{w}px "  # noqa: E731
-                                        f"{'dashed' if dash else 'solid'} {c}'></span>")
-    lignes = [
-        puce(f"<span style='display:inline-block;width:14px;height:14px;border-radius:50%;background:{I.EMERAUDE};"
-             f"box-shadow:0 0 0 5px {I.EMERAUDE}40'></span>", "Hub ouvert"),
-        puce(rond("transparent", I.ARDOISE, 2, 12), "Site candidat non retenu"),
-        puce(rond("#94a3b8"), "Productrice (couleur du hub)"),
-        puce(rond("#94a3b8", I.TEXTE, 3), "Productrice accessible en 4x4 seulement"),
-        puce("<span style='display:inline-block;width:10px;height:10px;background:#94a3b8'></span>", "Client labo / marché"),
-        puce(rond("#94a3b8"), "Client particulier"),
-        puce(trait("#475569"), "Tournée de livraison"),
-        puce(trait("#475569", True), "Tournée de collecte (► sens)"),
-        puce(trait(I.NAVETTE, w=5), "Navette entre hubs"),
-        *[puce(trait(c, True, 2), f"Canal {k}") for k, c in I.COULEURS_CANAUX.items()],
-        puce(f"<span style='color:{I.ALERTE};font-weight:700'>✕</span>", "Non servi"),
-    ]
-    if scenario != "S0":
-        lignes.append(puce(trait(I.SECOURS), f"Secours M1 ({scenario})"))
-    hubs = "".join(f"<span style='display:inline-flex;align-items:center;gap:3px;margin-right:8px'>"
-                   f"{rond(c)}{_e(h)}</span>" for h, c in couleurs.items())
-    note = ("<div style='margin-top:4px;color:#d97706'>Tracé à vol d'oiseau (pas de chemins.json)</div>"
-            if vol_oiseau else "")
-    return (f"<div style='background:#fff;border:1px solid {I.LIGNE};border-radius:8px;padding:8px 10px;"
-            f"font:12px sans-serif;color:{I.TEXTE};box-shadow:0 1px 4px #0002;max-width:240px'>"
-            f"<b>Légende</b>{''.join(lignes)}<div style='margin-top:4px'><b>Hubs</b><br>{hubs}</div>{note}</div>")
-
-
-# --------------------------------------------------------------------------- assemblage
-def cle_carto() -> str | None:
-    """Clé CARTO : variable d'environnement CARTO_API_KEY, sinon .streamlit/secrets.toml (non versionné)."""
-    cle = os.environ.get("CARTO_API_KEY")
-    if not cle:
-        try:
-            cle = st.secrets.get("CARTO_API_KEY")
-        except Exception:  # noqa: BLE001 - pas de fichier de secrets : fond sans clé
-            cle = None
-    return cle or None
-
-
-def _carte_vide(run) -> folium.Map:
-    m = folium.Map(tiles=None, control_scale=True)
-    # CartoDB positron demande une clé depuis septembre 2026 (sinon tuiles « API KEY REQUIRED ») :
-    # avec CARTO_API_KEY, positron par défaut ; sans clé, fond clair Esri. OpenStreetMap en option.
-    cle = cle_carto()
-    if cle:
-        folium.TileLayer(f"https://{{s}}.basemaps.cartocdn.com/light_all/{{z}}/{{x}}/{{y}}.png?key={cle}",
-                         name="CartoDB positron", attr="&copy; OpenStreetMap contributors &copy; CARTO",
-                         subdomains="abcd", max_zoom=19).add_to(m)
-    else:
-        folium.TileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/"
-                         "MapServer/tile/{z}/{y}/{x}", name="Fond clair (Esri)", attr="Tiles &copy; Esri",
-                         max_zoom=16).add_to(m)
-    folium.TileLayer("OpenStreetMap", name="OpenStreetMap", show=False).add_to(m)
-    xy = list(I.coords(run).values())
-    if xy:
-        lat, lon = [p[0] for p in xy], [p[1] for p in xy]
-        m.fit_bounds([[min(lat), min(lon)], [max(lat), max(lon)]], padding=(20, 20))
-    else:
-        m.location, m.zoom_start = [36.5, 9.0], 8
-    return m
-
-
-def construire(run, semaine: int, jour: int, scenario: str = "S0") -> folium.Map:
-    """Carte complète du run pour (semaine, jour, scénario M1). `m.couches` : {nom: FeatureGroup}."""
-    m = _carte_vide(run)
-    couleurs = I.couleurs_hubs(run)
-    couches = [
-        couche_rattachements(run, couleurs),
-        couche_secours(run, scenario),
-        couche_flux_externes(run, semaine),
-        couche_tournees(run, semaine, jour, couleurs),
-        couche_sites(run),
-        couche_productrices(run, semaine, couleurs),
-        couche_clients(run, semaine, couleurs),
-        couche_hubs(run),
-        couche_non_servis(run, semaine),
-    ]
-    for fg in couches:
-        fg.add_to(m)
-    m.couches = {fg.layer_name: fg for fg in couches}
-    folium.LayerControl(collapsed=True, position="topright").add_to(m)
-    Legende(_legende_html(couleurs, I.chemins(run) is None, scenario)).add_to(m)
-    return m
-
-
-@st.cache_resource(show_spinner="Construction de la carte…", max_entries=24)
-def _construire_cache(run: str, signature: tuple, semaine: int, jour: int, scenario: str) -> folium.Map:
-    return construire(Path(run), semaine, jour, scenario)
-
-
-def construire_en_cache(run: str, signature: tuple, semaine: int, jour: int, scenario: str) -> folium.Map:
-    """Reconstruite seulement si le run (ou un de ses fichiers), la semaine, le jour ou le scénario change.
-
-    Renvoie une copie : st_folium renomme les variables des couches dans l'objet qu'il reçoit, et un
-    objet en cache affiché une deuxième fois référencerait des couches inexistantes (carte vide)."""
-    return copy.deepcopy(_construire_cache(run, signature, semaine, jour, scenario))
-
-
-def mini_carte(run) -> folium.Map:
-    """Hubs ouverts et sites non retenus seulement (page Scénarios)."""
-    m = _carte_vide(run)
-    couche_sites(run).add_to(m)
-    couche_hubs(run).add_to(m)
-    return m
-
-
-# --------------------------------------------------------------------------- clic -> objet
-_ID = re.compile(r"^\s*([A-Z]+\d+)\b")
-
-
-def identifier(run, retour: dict | None) -> tuple[str, str] | None:
-    """(type, point_id) de l'objet cliqué : 'hub', 'site', 'productrice' ou 'client'."""
-    if not retour:
-        return None
-    pid = None
-    tip = retour.get("last_object_clicked_tooltip")
-    if tip:
-        m = _ID.match(str(tip))
-        pid = m.group(1) if m else None
-    if pid is None and retour.get("last_object_clicked"):
-        c = retour["last_object_clicked"]
-        lat, lon = c.get("lat"), c.get("lng")
-        if lat is not None and lon is not None:
-            for k, (a, b) in I.coords(run).items():
-                if abs(a - lat) < 1e-5 and abs(b - lon) < 1e-5:
-                    pid = k
-                    break
-    if pid is None:
-        return None
-    p = F.lire(run, F.POINTS)
-    if p.empty or not (p["point_id"] == pid).any():
-        return None
-    tp = p.loc[p["point_id"] == pid, "type_point"].iloc[0]
-    if tp == "hub":
-        h = F.lire(run, F.HUBS)
-        tp = "hub" if not h.empty and (h["hub_id"] == pid).any() else "site"
-    return tp, pid
+            deja.add(cle)
+            co = decoder(tr[f"{a}>{b}"][0]) if f"{a}>{b}" in tr else [d["points"][a]["xy"], d["points"][b]["xy"]]
+            pts = [px(*co[0])]
+            for c in co[1:]:
+                q = px(*c)
+                if abs(q[0] - pts[-1][0]) + abs(q[1] - pts[-1][1]) > 2.5:
+                    pts.append(q)
+            pts.append(px(*co[-1]))
+            traits.append(f"<path d='M{' '.join(f'{u},{w}' for u, w in pts)}' stroke='{d['couleurs'].get(x['hub'])}' "
+                          "fill='none' stroke-width='2' stroke-opacity='.75' stroke-linejoin='round'/>")
+    ronds, dessus = [], []
+    ns = {r["point_id"] for r in s["ns"] if r["modules"] != "M2"}  # les refus de M2 touchent presque tous les clients
+    for k, v in d["points"].items():
+        u, w = px(*v["xy"])
+        c = d["couleurs"].get(v["hub"], "#8a968f")
+        if v["t"] == "hub":
+            dessus.append(f"<rect x='{u - 7}' y='{w - 7}' width='14' height='14' fill='{d['couleurs'][k]}' stroke='#fff' "
+                          f"stroke-width='2' transform='rotate(45 {u} {w})'/><text x='{u + 13}' y='{w + 4}' font-size='13' "
+                          f"font-weight='700' fill='#17231d' stroke='#eef2ee' stroke-width='3' paint-order='stroke' "
+                          f"font-family='Archivo,sans-serif'>{html.escape(v['nom'].split(' (')[0])}</text>")
+        elif v["t"] == "site":
+            ronds.append(f"<rect x='{u - 5}' y='{w - 5}' width='10' height='10' fill='#eef2ee' stroke='#8a968f' "
+                         f"stroke-width='1.5' transform='rotate(45 {u} {w})'/>")
+        elif v["t"] == "productrice":
+            ronds.append(f"<circle cx='{u}' cy='{w}' r='3.6' fill='{c}' stroke='#fff'/>")
+        else:
+            ronds.append(f"<rect x='{u - 3}' y='{w - 3}' width='6' height='6' fill='{c}' stroke='#fff' stroke-width='.8'/>")
+        if k in ns:
+            dessus.append(f"<path d='M{u - 5},{w - 5}l10,10m0,-10l-10,10' stroke='#fff' stroke-width='5'/>"
+                          f"<path d='M{u - 5},{w - 5}l10,10m0,-10l-10,10' stroke='#b42318' stroke-width='2.5'/>")
+    alt = html.escape(f"Plan du scénario {d['titre']}, semaine {semaine}")
+    svg = (f"<svg viewBox='0 0 {largeur} {hauteur}' role='img' aria-label=\"{alt}\" xmlns='http://www.w3.org/2000/svg'>"
+            f"{''.join(traits + ronds + dessus)}</svg>")
+    # st.html retire les balises svg : on passe par une image.
+    return f"<img alt=\"{alt}\" src='data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}'>"
