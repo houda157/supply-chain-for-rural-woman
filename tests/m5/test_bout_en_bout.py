@@ -96,8 +96,8 @@ def test_run_M5_charge_pente(tmp_path):
 def test_sans_filtre_pas_plus_cher(tmp_path):
     d = fabriquer(str(tmp_path), params={"k_min_liens": 0, "seuil_economie_km": 1000})
     s1, s2 = [], []
-    run_M5(1, d, stats=s1)
-    run_M5(1, d, stats=s2, sans_filtre=True)
+    run_M5(1, d, stats=s1, replanifications_max=0)  # mêmes jours des deux côtés
+    run_M5(1, d, stats=s2, sans_filtre=True, replanifications_max=0)
     assert simuler(d, 1) == []
     o1 = {(s["jour"], s["instance"]): s for s in s1 if s["etape"] == 2}
     o2 = {(s["jour"], s["instance"]): s for s in s2 if s["etape"] == 2}
@@ -158,4 +158,19 @@ def test_ligne_commande(tmp_path):
     env = dict(os.environ, PYTHONPATH=os.path.join(os.path.dirname(__file__), "..", "..", "src"))
     r = subprocess.run([sys.executable, "-m", "m5.run_M5", "1", d], env=env, capture_output=True)
     assert r.returncode == 0, r.stderr
+    assert simuler(d, 1) == []
+
+
+def test_journee_trop_chargee_replanifiee(tmp_path):
+    """Trois collectes légères mais aux fenêtres courtes et lointaines : une par jour et par camionnette.
+    L'étape 1 les groupe (les kg tiennent) ; le retour de l'étape 2 doit les répartir."""
+    ls = [("L0001", "P001", "collecte", "H01", "PR02", "CMD00001", 10, 1, 6, 0),
+          ("L0002", "C0003", "collecte", "H01", "PR02", "CMD00002", 10, 1, 6, 0),
+          ("L0003", "P002", "collecte", "H01", "PR02", "CMD00003", 10, 1, 6, 0)]
+    fen = {"P001": (600, 605), "C0003": (600, 605), "P002": (600, 605)}
+    d = fabriquer(str(tmp_path), lignes=ls, fenetres=fen)
+    run_M5(1, d, sans_filtre=True, replanifications_max=0)
+    assert len(_lire(d, "non_servis_M5.csv")) > 0
+    run_M5(1, d, sans_filtre=True)
+    assert _lire(d, "non_servis_M5.csv") == []
     assert simuler(d, 1) == []
