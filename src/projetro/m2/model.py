@@ -93,7 +93,8 @@ def build_m2_model(inp: M2Inputs, *, fairness: bool = False):
     alpha = {}
     if fairness:
         fair_products = sorted(p for p, producers in e_p.items() if producers)
-        alpha = m.addVars(fair_products, lb=0.0, ub=1.0, name="alpha")
+        alpha_ub = float(prm.get("alpha_max", 1.0))
+        alpha = m.addVars(fair_products, lb=0.0, ub=alpha_ub, name="alpha")
         for p in fair_products:
             for i in sorted(e_p[p]):
                 terms = [g[ii, c, t] for (ii, c, t) in elig

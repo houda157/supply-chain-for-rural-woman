@@ -14,8 +14,9 @@ SYNTHETIC = ROOT / "data" / "synthetic_tunisia_2026"
 def test_parameters_json_complete_and_explained():
     cfg = json.loads(PARAMS.read_text(encoding="utf-8"))
     assert "how_to_change" in cfg["meta"] and "missing_for_real_use" in cfg["meta"]
-    assert cfg["canonical_m2"]["s_max"]["value"] == 0.4
-    assert cfg["canonical_m2"]["mode"]["value"] == "lexicographic"
+    # M2 parameters currently follow the team's (r1 rich demo) choice.
+    assert cfg["canonical_m2"]["s_max"]["value"] == 0.6
+    assert cfg["canonical_m2"]["mode"]["value"] == "weighted"
     vault = cfg["vault_shared"]
     assert len(vault) >= 60
     for cle, entry in vault.items():
@@ -25,7 +26,7 @@ def test_parameters_json_complete_and_explained():
     # structural decisions and overrides s_max/alpha_max at apply time.
     assert cfg["vault_shared"]["s_max"]["value"] == 0.6
     assert cfg["vault_shared"]["alpha_max"]["value"] == 0.5
-    assert cfg["canonical_m2"]["alpha_max"]["value"] == 1.0
+    assert cfg["canonical_m2"]["alpha_max"]["value"] == 0.5
     assert cfg["canonical_m2"]["unserved_penalty_tnd_per_kg"]["value"] == \
         cfg["vault_shared"]["penalite_non_servi_dt_kg"]["value"]
 

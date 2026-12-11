@@ -167,10 +167,12 @@ def run_package_m2_week(d: Path, t: int, week_map, rcyc) -> dict:
         open_hubs=set(rcyc.read(d, "hubs.csv")["hub_id"].astype(str)),
         periods=[iso],
         params={"s_max": float(canon.get("s_max", par.get("s_max", 0.40))),
-                "mode": str(canon.get("mode", "lexicographic")),
+                "alpha_max": float(canon.get("alpha_max", par.get("alpha_max", 1.0))),
+                "mode": str(canon.get("mode", "weighted")),
+                "lam_eq": float(canon.get("lam_eq", par.get("lambda_equite_dt", 0.5))),
                 "unserved_penalty_tnd_per_kg": par.get("penalite_non_servi_dt_kg", 5.0)},
         meta={"kind": "final_demo", "week": t})
-    report = solve_m2(inp, mode=str(canon.get("mode", "lexicographic")))
+    report = solve_m2(inp, mode=str(canon.get("mode", "weighted")))
     if report.get("solution") is None:
         raise RuntimeError(f"final demo M2 week {t}: no solution ({report.get('status_name')})")
     files = canonical_solution_to_vault_files(

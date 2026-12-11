@@ -56,6 +56,9 @@ class M2Inputs:
         s_max = float(prm["s_max"])
         if not 0.0 < s_max <= 1.0:
             raise ValidationError(f"M2: s_max must be in (0,1], got {s_max}")
+        alpha_max = float(prm.get("alpha_max", 1.0))
+        if not 0.0 < alpha_max <= 1.0:
+            raise ValidationError(f"M2: alpha_max must be in (0,1], got {alpha_max}")
         rank = {str(k): int(v) for k, v in prm["grade_rank"].items()}
 
         periods = set(self.periods)
@@ -92,6 +95,7 @@ class M2Inputs:
 
 DEFAULTS = {
     "s_max": 0.40,
+    "alpha_max": 1.0,
     "max_lead_weeks": 8,
     "chi_buy": False,
     "grade_rank": GRADE_RANK_DEFAULT,

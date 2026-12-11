@@ -106,3 +106,8 @@ parametres (27 keys changed: e.g. `s_max` 0.4→0.6, `alpha_max` 1.0→0.5,
 `horizon_M3_semaines` 4→2, penalty 10→15); `canonical_m2` keeps the approved
 structural decisions (`s_max=0.40`, `alpha_max=1.0`, lexicographic) and
 overrides the mirrored keys when `parametres.csv` is generated.
+
+**Superseded (team decision):** canonical_m2 now mirrors theirs for now —
+weighted mode, `s_max=0.6`, `alpha_max=0.5`, `lam_eq=0.5`, penalty 15. The
+package model now honours `alpha_max` (previously hardcoded `ub=1.0`); package
+code DEFAULTS keep the maths values (0.40/lexicographic) for the real path.

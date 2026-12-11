@@ -13,21 +13,22 @@
       "canonical [T] contracts in data/contracts (producer_registry, harvest_zone_params, candidate_sites, transport_quotes, ...)",
       "full Gurobi license for national-scale solves (restricted ~2000 vars)"
     ],
-    "vault_values_source": "vault_shared values copied from the r1 rich-demo parametres.csv (scenarios/data_gen.py); canonical_m2 keeps the approved structural decisions (s_max=0.40 hard, alpha_max=1.0, lexicographic) and overrides the mirrored vault keys when parametres.csv is generated for the final demo."
+    "vault_values_source": "vault_shared values copied from the r1 rich-demo parametres.csv (scenarios/data_gen.py); canonical_m2 keeps the approved structural decisions (s_max=0.40 hard, alpha_max=1.0, lexicographic) and overrides the mirrored vault keys when parametres.csv is generated for the final demo.",
+    "m2_parameters_note": "By team decision (2026-12-11) canonical_m2 mirrors the r1 rich-demo values (weighted, s_max=0.6, alpha_max=0.5, lam_eq=0.5, penalty=15) for now. Package DEFAULTS in code keep the maths defaults (0.40/lexicographic) for the real canonical path; this JSON section governs the final demo."
   },
   "canonical_m2": {
     "s_max": {
-      "value": 0.4,
+      "value": 0.6,
       "unit": "fraction",
       "owner": "M2",
-      "source": "[A] maths §4 example 0.40",
+      "source": "[A] r1 rich demo parametres s_max (team choice for now)",
       "description": "Hard cap: sum over weeks from one producer to one grouped order <= s_max * order kg."
     },
     "mode": {
-      "value": "lexicographic",
+      "value": "weighted",
       "unit": "enum",
       "owner": "M2",
-      "source": "[A] maths §4 NORM (line 641)",
+      "source": "[A] r1 rich demo weighted fairness (team choice for now)",
       "description": "lexicographic = cost first, then max fairness; weighted = cost - lam_eq*sum(alpha)."
     },
     "lam_eq": {
@@ -38,10 +39,10 @@
       "description": "Weighted-mode trade-off only; ignored under lexicographic mode."
     },
     "alpha_max": {
-      "value": 1.0,
+      "value": 0.5,
       "unit": "fraction",
       "owner": "M2",
-      "source": "[V] maths §4 domain [0,1]",
+      "source": "[A] r1 rich demo parametres alpha_max",
       "description": "Upper bound of alpha_equity[p]."
     },
     "unserved_penalty_tnd_per_kg": {

@@ -38,9 +38,9 @@ kg_moyen_commande,10.0,,R2
 delai_commande_min_jours,3.0,,R2
 delai_commande_max_jours,5.0,,R2
 graine_aleatoire,7.0,,R2
-alpha_max,1.0,,R2
-lambda_equite_dt,0.0,,R2
-s_max,0.4,,R2
+alpha_max,0.5,,R2
+lambda_equite_dt,0.5,,R2
+s_max,0.6,,R2
 rho_marge_offre,1.5,,R2
 n_max_hubs_demande,2.0,,R2
 bonus_peremption_dt_kg,1.0,,R2
