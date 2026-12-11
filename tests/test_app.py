@@ -72,8 +72,10 @@ def test_lectures_des_pages(jour):
     assert not I.alpha_par_produit(RUN).empty
     # Prix
     assert all(not df.empty for df in I.prix_croises(RUN).values())
-    # Scénarios
-    assert len(R.scripts_scenarios()) == 6
+    # Scénarios (6 d'origine + excursions ajoutées : 07 dry year, 08 fairness)
+    scripts = R.scripts_scenarios()
+    assert len(scripts) >= 6
+    assert scripts[0]["nom"] == "01_baseline"
     assert not I.comparaison([RUN, RUN]).empty
     assert RUN in R.lister_runs()
 

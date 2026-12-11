@@ -1,0 +1,2 @@
+origin_id,destination_id,road_cost_rate_tnd_per_kg_km,fixed_trip_cost_tnd
+*,*,0.08,8.0

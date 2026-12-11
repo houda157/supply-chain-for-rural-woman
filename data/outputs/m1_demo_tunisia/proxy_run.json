@@ -1,0 +1,25 @@
+{
+  "status_name": "OPTIMAL",
+  "obj": 94781.01328430482,
+  "bound": 94781.01328430482,
+  "mip_gap": 0.0,
+  "runtime_s": 0.0820000171661377,
+  "official": false,
+  "kind": "demo",
+  "scope": "pilot",
+  "proxy_manifest": "data\\demos\\proxy_manifest.json",
+  "written": {
+    "hubs_open": "data\\outputs\\m1_demo_tunisia\\hubs_open.csv",
+    "hub_capacities": "data\\outputs\\m1_demo_tunisia\\hub_capacities.csv",
+    "block_assignment": "data\\outputs\\m1_demo_tunisia\\block_assignment.csv",
+    "zone_assignment": "data\\outputs\\m1_demo_tunisia\\zone_assignment.csv",
+    "post_assignment": "data\\outputs\\m1_demo_tunisia\\post_assignment.csv",
+    "flows": "data\\outputs\\m1_demo_tunisia\\flows.csv",
+    "cost_components": "data\\outputs\\m1_demo_tunisia\\cost_components.csv",
+    "supply_forecast": "data\\outputs\\m1_demo_tunisia\\supply_forecast.csv",
+    "demand_forecast": "data\\outputs\\m1_demo_tunisia\\demand_forecast.csv",
+    "transport_estimates": "data\\outputs\\m1_demo_tunisia\\transport_estimates.csv",
+    "producer_attachment": "data\\outputs\\m1_demo_tunisia\\producer_attachment.csv",
+    "report": "data\\outputs\\m1_demo_tunisia\\m1_report.json"
+  }
+}

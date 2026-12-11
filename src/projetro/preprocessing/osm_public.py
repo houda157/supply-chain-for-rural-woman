@@ -23,6 +23,10 @@ GPKG_NAME = "osm_public_layers.gpkg"
 PROJ = 32632
 FOREST_TAGS = {"forest", "wood"}
 WATERWAY_TAGS = {"river", "stream", "canal", "drain", "ditch", "wadi", "dam"}
+ROAD_CLASSES = {"motorway", "trunk", "primary", "secondary", "tertiary",
+                "unclassified", "residential", "service", "track"}
+LAYERS = ("forest", "post_offices", "waterways", "protected",
+          "industrial", "roads")
 SOURCE = {
     "pbf": PBF_FILENAME,
     "url": "https://download.geofabrik.de/africa/tunisia.html",
@@ -55,6 +59,8 @@ def extract_layers(pbf: str | Path) -> dict[str, "object"]:
     protected = mp[boundary.str.contains("protected", na=False)
                    | other.str.contains("protect_class", na=False)].copy()
     protected = protected[["osm_id", "name", "geometry"]]
+    industrial = mp[landuse == "industrial"].copy()
+    industrial = industrial[["osm_id", "name", "geometry"]]
     del mp
 
     pts = pyogrio.read_dataframe(pbf, layer="points",
@@ -64,14 +70,18 @@ def extract_layers(pbf: str | Path) -> dict[str, "object"]:
     del pts
 
     lines = pyogrio.read_dataframe(pbf, layer="lines",
-                                   columns=["osm_id", "name", "waterway"])
+                                   columns=["osm_id", "name", "waterway", "highway"])
     ww = lines["waterway"].astype(str)
     water = lines[ww.isin(WATERWAY_TAGS)].copy()
     water = water[["osm_id", "name", "waterway", "geometry"]]
+    hw = lines["highway"].astype(str)
+    roads = lines[hw.isin(ROAD_CLASSES)].copy()
+    roads = roads[["osm_id", "name", "highway", "geometry"]]
     del lines
 
     out = {"forest": forest, "post_offices": post,
-           "waterways": water, "protected": protected}
+           "waterways": water, "protected": protected,
+           "industrial": industrial, "roads": roads}
     for k, g in out.items():
         out[k] = g.to_crs(PROJ) if not g.empty else g.set_crs(PROJ, allow_override=True)
     return out
@@ -91,10 +101,12 @@ def write_layers(layers: dict, path: str | Path) -> Path:
 
 def read_layers(path: str | Path) -> dict:
     import geopandas as gpd
+    import pyogrio
 
     path = Path(path)
+    present = {str(r[0]) for r in pyogrio.list_layers(path)}
     return {name: gpd.read_file(path, layer=name)
-            for name in ("forest", "post_offices", "waterways", "protected")}
+            for name in LAYERS if name in present}
 
 
 def load_or_extract(cfg, *, pbf: str | Path | None = None,
@@ -102,7 +114,9 @@ def load_or_extract(cfg, *, pbf: str | Path | None = None,
                     force: bool = False) -> dict:
     gpkg = Path(layers_path) if layers_path else Path(cfg.processed_dir) / "osm" / GPKG_NAME
     if gpkg.exists() and not force:
-        return read_layers(gpkg)
+        cached = read_layers(gpkg)
+        if all(name in cached for name in LAYERS):
+            return cached
     layers = extract_layers(pbf_path(cfg, pbf))
     write_layers(layers, gpkg)
     return layers

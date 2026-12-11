@@ -1,0 +1,4 @@
+canal_id,cout_fixe_dt,cout_dt_kg_km,capacite_kg_semaine,delai_jours,poids_max_kg,frais_autorise,vers_client,entre_hubs
+POSTE,6,0.004,300,3,30,0,1,0
+TRANSP,30,0.01,800,2,,1,1,0
+LOUAGE,15,0.006,500,1,,1,0,1

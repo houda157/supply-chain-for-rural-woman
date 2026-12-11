@@ -1,0 +1,28 @@
+{
+  "served_kg": 250.0,
+  "unserved_kg": 0.0,
+  "service_rate": 1.0,
+  "method": "lexicographic",
+  "cost_tnd": 240.0,
+  "stage1_obj": 240.0,
+  "stage2_obj": -0.8500000000000001,
+  "math_check": {
+    "collection_tnd": 239.99989671428574,
+    "procurement_tnd": 0.0,
+    "penalty_tnd": 0.0,
+    "total_cost_tnd": 239.99989671428574,
+    "fairness_sum": 0.8500000000000001,
+    "weighted_objective_tnd": 239.14989671428575,
+    "component_sum_check": true
+  },
+  "warnings": [],
+  "solver": {
+    "status_name": "OPTIMAL",
+    "obj": -0.8500000000000001,
+    "bound": null,
+    "mip_gap": null,
+    "runtime_s": 0.0,
+    "sol_count": 1
+  },
+  "note": "M2 is a pure LP; producer revenue is a KPI, not an objective term unless chi_buy=1."
+}

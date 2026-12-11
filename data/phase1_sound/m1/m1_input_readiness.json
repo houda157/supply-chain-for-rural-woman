@@ -1,0 +1,12 @@
+{
+  "ready": true,
+  "generated": "2026-12-11",
+  "blockers": [],
+  "warnings": [],
+  "stats": {
+    "n_blocks": 23068,
+    "n_blocks_nonempty": 20807,
+    "national_female": 4122582.0038
+  },
+  "upstream_contracts": {}
+}

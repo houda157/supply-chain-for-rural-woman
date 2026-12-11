@@ -1,0 +1,13 @@
+point_id,type_point,sous_type,nom,lat,lon,zone_id,zone_cueillette_id,fenetre_debut_min,fenetre_fin_min,temps_service_min,jours_disponibles
+H01,hub,,H01,36.0,9.0,,,480,1080,0,1;2;3;4;5;6
+H02,hub,,H02,36.1,9.1,,,480,1080,0,1;2;3;4;5;6
+H03,hub,,H03,36.2,9.2,,,480,1080,0,1;2;3;4;5;6
+P001,productrice,,P001,36.01,9.01,Z01,F01,480,720,10,1;3;5
+P002,productrice,,P002,36.02,9.0,Z01,F01,480,720,10,1;3;5
+P003,productrice,,P003,36.0,9.02,Z01,F01,480,720,10,1;3;5
+P004,productrice,,P004,36.11,9.1,Z02,F02,480,720,10,1;3;5
+P005,productrice,,P005,36.12,9.11,Z02,F02,480,720,10,1;3;5
+P006,productrice,,P006,36.21,9.19,Z02,F02,480,720,10,1;3;5
+C0001,client,particulier,C0001,36.01,9.0,Z01,,480,1080,5,1;2;3;4;5;6
+C0002,client,particulier,C0002,36.02,9.01,Z01,,480,1080,5,1;2;3;4;5;6
+C0003,client,particulier,C0003,36.19,9.2,Z02,,480,1080,5,1;2;3;4;5;6

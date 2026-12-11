@@ -65,8 +65,11 @@ def build_m2_model(inp: M2Inputs, *, fairness: bool = False):
             m.addConstr(gp.quicksum(terms) <= float(inp.offers[(i, p, t)]),
                         name=f"offer[{i},{p},{t}]")
 
-    # M2-3 maximum producer share in an order
+    # M2-3 maximum producer share in an order (grouped orders only, maths §4:
+    # individual orders carry apply_share_cap=False and are exempt)
     for c, o in inp.orders.items():
+        if not o.get("apply_share_cap", True):
+            continue
         for i in {ii for (ii, cc, _t) in elig if cc == c}:
             terms = [g[i, c, t] for (ii, cc, t) in elig if ii == i and cc == c]
             m.addConstr(gp.quicksum(terms) <= s_max * float(o["quantity_kg"]),
@@ -90,7 +93,8 @@ def build_m2_model(inp: M2Inputs, *, fairness: bool = False):
     alpha = {}
     if fairness:
         fair_products = sorted(p for p, producers in e_p.items() if producers)
-        alpha = m.addVars(fair_products, lb=0.0, ub=1.0, name="alpha")
+        alpha_ub = float(prm.get("alpha_max", 1.0))
+        alpha = m.addVars(fair_products, lb=0.0, ub=alpha_ub, name="alpha")
         for p in fair_products:
             for i in sorted(e_p[p]):
                 terms = [g[ii, c, t] for (ii, c, t) in elig
