@@ -43,6 +43,7 @@ def main() -> None:
     ap.add_argument("--pbf", required=True)
     ap.add_argument("--run", default=str(RACINE / "runs" / "01_baseline"))
     ap.add_argument("--source", default="OpenStreetMap (ODbL)")
+    ap.add_argument("--sortie", default=str(RACINE / "app" / "donnees" / "chemins_osm.json"), help="un fichier par région : chemins_osm_<region>.json")
     a = ap.parse_args()
     p = pd.read_csv(Path(a.run) / "points.csv", dtype=str)
     pts = {r.point_id: (float(r.lat), float(r.lon)) for r in p.itertuples()}
@@ -108,7 +109,7 @@ def main() -> None:
             co = [pts[x], *map(tuple, xy[ch[::-1]]), pts[y]]
             co = list(LineString(co).simplify(0.0006).coords)
             routes[f"{x}>{y}"] = [encoder(co), round(km, 2)]
-    out = RACINE / "app" / "donnees" / "chemins_osm.json"
+    out = Path(a.sortie)
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"source": a.source, "points": pts, "routes": routes}, separators=(",", ":")))
     print(out, out.stat().st_size // 1024, "Ko")
