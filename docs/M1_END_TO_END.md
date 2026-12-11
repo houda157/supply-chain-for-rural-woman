@@ -95,6 +95,39 @@ python scripts\run_m1.py --demo          # solver smoke test, no data needed
 python scripts\run_m1_end_to_end.py --from-data --run-dir data\outputs\m1
 ```
 
+## Public baseline (optional — never official)
+
+`scripts/bootstrap_public_baseline.py` builds only what downloaded public layers
+support, with provenance, and **never** fills the rest:
+
+```powershell
+python scripts\bootstrap_public_baseline.py --partial-block-context
+```
+
+It writes to `data/processed/m1/`:
+
+| file | meaning | source |
+|---|---|---|
+| `zone_population.csv` | target women 15–64 per ADM2 (E8 `pop_k`) | WorldPop 100 m, aggregated |
+| `block_zone.csv` | block → ADM2 zone | GeoBoundaries ADM2 + E1 grid join |
+| `zone_ids.csv` | zone_id, name, population | derived |
+| `public_baseline_report.json` | totals, coverage, remaining gaps | derived |
+
+Sources: GeoBoundaries ADM2 (CC BY 4.0) and WorldPop 2024 100 m (CC BY 4.0).
+Population here is the **female 15–64 target**, not total population.
+
+Coverage on the current pack: 264 delegations, 20,415/23,068 grid cells joined
+(392 of the 20,807 populated cells fall outside the generalized ADM2 polygon),
+zone population 4,118,420 vs 4,122,582 national (−0.1%, boundary pixels).
+`block_context.partial.csv` keeps the join but leaves the two distances **empty**
+on purpose. It is not named `block_context.csv`, so the compiler reports the
+table as missing instead of silently treating blank distance as zero.
+
+Still `[T]` / not public: forest distance, La Poste locations, candidate hubs +
+E17 attributes, producer registry, harvest parameters, seasonal/scenario/
+penetration priors, buyer demand, transport quotes, cost parameters. These stay
+listed blockers; the public run is explicitly labelled `official: false`.
+
 ## License — the only step left for a real run
 
 ```powershell
@@ -113,5 +146,7 @@ Gurobi's objective before results are returned.
 
 - placeholder contract present → compile blocked (never silently used);
 - any missing file/column/param key → listed blocker, exit code 2;
+- any empty (NaN) cell in a required derived column → listed blocker (e.g. a
+  blank `dist_to_forest_km` can never be read as 0 / "eligible");
 - objective is recomputed from the solution and must match Gurobi before results
   are accepted.

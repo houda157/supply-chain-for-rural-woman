@@ -112,6 +112,11 @@ def _cols_ok(df: pd.DataFrame, cols: list[str]) -> list[str]:
     return [c for c in cols if c not in df.columns]
 
 
+def _empty_cells(df: pd.DataFrame, cols: list[str]) -> list[str]:
+    """Required columns that contain at least one empty (NaN) cell."""
+    return [c for c in cols if c in df.columns and df[c].isna().any()]
+
+
 def compile_blockers(cfg: DataConfig) -> list[str]:
     blockers: list[str] = []
     root = m1_dir(cfg)
@@ -120,9 +125,16 @@ def compile_blockers(cfg: DataConfig) -> list[str]:
         if not p.exists():
             blockers.append(f"missing derived table {p}")
         else:
-            miss = _cols_ok(pd.read_csv(p, nrows=0), cols)
+            df = pd.read_csv(p)
+            miss = _cols_ok(df, cols)
             if miss:
                 blockers.append(f"{fn} missing columns {miss}")
+            else:
+                empty = _empty_cells(df, cols)
+                if empty:
+                    blockers.append(f"{fn} has empty values in {empty}")
+            if fn == "zone_population.csv" and (df["population"] < 0).any():
+                blockers.append(f"{fn} has negative population values")
     pp_path = root / "compile_params.json"
     if not pp_path.exists():
         blockers.append(f"missing {pp_path}")
