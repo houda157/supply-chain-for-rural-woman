@@ -13,6 +13,8 @@ Run any of them from the repo root and watch M1 → M6 solve in the terminal
 | `python scenarios/06_demand_surge.py` | demand × 1.8 in weeks 2–3 | M2 shortfall, M6 price reaction |
 | `python scenarios/07_dry_year.py` | supply + quotas × 0.6 in weeks 2–3 | M2 shortfall, fairness under scarcity, M3 deposits shrink |
 | `python scenarios/08_fairness_weight.py` | strong equity weight, `s_max=0.4` | cost vs fairness trade-off against scenario 01 |
+| `python scenarios/09_sousse.py` | Sahel coast (Sousse/Kairouan/Zaghouan) | coastal hubs, Tunis far market |
+| `python scenarios/10_sfax.py` | south-east transplant (Sfax/Gabès/Gafsa) | long southern hauls, shuttle/channel choices |
 
 Each panel shows `IN` files, `OUT` files and what the optimiser decided. Between M3 and M6 you also
 see the **M4 ↔ M5 loop**: M5 reports stops it cannot serve, the loop forbids the own fleet there,

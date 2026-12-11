@@ -124,8 +124,13 @@ def export_road_layer(points_csv: str | Path, graph_path: str | Path,
         raise ValueError("no point could be snapped to the road graph")
 
     node_lat = {str(n): _f(d.get("y")) for n, d in G.nodes(data=True)}
+    node_lon = {str(n): _f(d.get("x")) for n, d in G.nodes(data=True)}
+    # Elevation (m) only when the graph carries it; latitude is NOT elevation.
+    # Without elevation data climb/drop stay 0 (slope term effectively off,
+    # consistent with activer_charge_pente=0 in the demo parametres).
+    node_elev = {str(n): _f(d.get("elevation")) for n, d in G.nodes(data=True)}
     rows: list[dict] = []
-    chemins: dict[str, list[str]] = {}
+    chemins: list[dict] = []  # UI format: {from_id,to_id,type_vehicule,coords[[lat,lon]]}
     reachable = {v: 0 for v in VEHICLES}
     total_pairs = 0
     for vehicle in VEHICLES:
@@ -149,14 +154,17 @@ def export_road_layer(points_csv: str | Path, graph_path: str | Path,
                               for i in range(len(path) - 1)) / 60.0
                 climb = drop = 0.0
                 for i in range(len(path) - 1):
-                    dlat = (node_lat.get(str(path[i + 1]), 0.0)
-                            - node_lat.get(str(path[i]), 0.0)) * 111195.0
-                    climb += max(0.0, dlat)
-                    drop += max(0.0, -dlat)
+                    delev = (node_elev.get(str(path[i + 1]), 0.0)
+                             - node_elev.get(str(path[i]), 0.0))
+                    climb += max(0.0, delev)
+                    drop += max(0.0, -delev)
                 rows.append({**base, "km": round(km, 3), "minutes": round(minutes, 2),
                              "montee_m": round(climb, 1), "descente_m": round(drop, 1),
                              "accessible": 1})
-                chemins[f"{src_pt}->{dst_pt}|{vehicle}"] = [str(n) for n in path]
+                chemins.append({
+                    "from_id": src_pt, "to_id": dst_pt, "type_vehicule": vehicle,
+                    "coords": [[node_lat.get(str(n), 0.0), node_lon.get(str(n), 0.0)]
+                               for n in path]})
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

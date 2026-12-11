@@ -43,8 +43,12 @@ def test_road_export_vehicle_admissibility(tmp_path):
     assert sub.loc["camionnette", "km"] == 2.0       # paved A-B-D (2 x 1 km)
     assert sub.loc["4x4", "km"] == 0.1               # track shortcut
     assert sub.loc["camionnette", "accessible"] == 1
-    chemins = __import__("json").loads((out / "chemins.json").read_text())
-    assert chemins["PA->PD|4x4"] == ["A", "D"]
+    import json as _json
+    chemins = _json.loads((out / "chemins.json").read_text())
+    entry = next(e for e in chemins
+                 if e["from_id"] == "PA" and e["to_id"] == "PD"
+                 and e["type_vehicule"] == "4x4")
+    assert entry["coords"] == [[36.0, 9.0], [36.01, 9.01]]  # UI polyline format
     assert report["reachable"] == {"camionnette": 2, "4x4": 2}
     U = nx.read_graphml(str(out / "reseau.graphml"))
     assert U.number_of_nodes() >= 4
