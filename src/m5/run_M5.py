@@ -1,7 +1,8 @@
 """Point d'entrée de M5 : run_M5(semaine, data_dir).
 
 Lit les entrées de data_dir (note M5 §2.1), résout l'étape 1 (un PLNE par hub) puis l'étape 2
-(un VRPTW par (hub, jour, instance)), écrit les sorties de la semaine (note M5 §4) dans data_dir.
+(un VRPTW par (hub, jour, instance)). Si une journée est trop chargée pour être servie, elle revient à
+l'étape 1 sous forme de coupe et les jours sont choisis à nouveau. Écrit les sorties de la semaine (note M5 §4) dans data_dir.
 
 Ligne de commande : python -m m5.run_M5 <semaine> <data_dir> [--sans-filtre] [--verifier-balayage-fixe]
 """
@@ -20,8 +21,13 @@ from .post_traitement import (fraiche_impossible, kpi, ligne_non_servi, lignes_c
                               raison_non_service)
 
 
+# Nombre maximal de retours de l'étape 2 vers l'étape 1, par hub
+REPLANIFICATIONS_MAX = 10
+
+
 def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
-           verifier_balayage_fixe: bool = False, stats: list | None = None) -> None:
+           verifier_balayage_fixe: bool = False, stats: list | None = None,
+           replanifications_max: int = REPLANIFICATIONS_MAX) -> None:
     debut = time.time()
     semaine = int(semaine)
     don = charger_donnees(data_dir, semaine)
@@ -54,44 +60,84 @@ def run_M5(semaine: int, data_dir: str = "data", *, sans_filtre: bool = False,
     groupe_visite = {}  # ligne_id -> lignes de sa visite à l'étape 2
     graphe = None
     graphe_charge = False
+
+    def resoudre_journee(h, d, m, ls, vehs):
+        """Étape 2 d'une journée : (instance, résultat ou None sans véhicule, liens gardés, contexte)."""
+        nonlocal graphe, graphe_charge
+        inst = construire_instance(h, d, m, ls, vehs, don)
+        if not vehs:
+            return inst, None, {}, {}
+        if not graphe_charge and not sans_filtre:
+            graphe, graphe_charge = charger_graphe(data_dir, points), True
+        pids = [vi.point_id for vi in visites_valides(inst)]
+        vallees = [] if sans_filtre else groupes_vallees(graphe, h, pids)
+        liens, nb_g, nb_p = {}, 0, 0
+        for typ in sorted({v.type_matrice for v in vehs}):
+            g, p = liens_gardes(inst, typ, mat, params, vallees, sans_filtre)
+            liens[typ] = g
+            nb_g += len(g)
+            nb_p += len(p)
+        ctx = {"etape": 2, "hub_id": h, "jour": d, "instance": m, "variante": "normal",
+               "nb_liens_gardes": nb_g, "nb_liens_possibles": nb_p,
+               "cout_balayage": balayage(inst, mat, params, points)["cout"]}
+        return inst, resoudre_vrptw(inst, liens, mat, params, env, stats, ctx), liens, ctx
+
     try:
         for h in hubs:
             lignes_h = [l for l in don.lignes if l.hub_id == h and l.ligne_id not in retirees]
             if not lignes_h:
                 continue
-            # ---------------- Étape 1 (M5 3.1)
-            r1 = resoudre_etape1(h, lignes_h, veh_hub[h], don, kappa_bar, env, stats)
-            jours, ys = r1["jours"], r1["y"]
-            # ---------------- Étape 2 (M5 3.2 à 3.5), une instance par (hub, jour, type)
-            cles = sorted({(jours[l.ligne_id], l.instance) for l in lignes_h if l.ligne_id in jours},
-                          key=lambda k: (k[0], INSTANCES.index(k[1])))
-            for (d, m) in cles:
-                ls = [l for l in lignes_h if jours.get(l.ligne_id) == d and l.instance == m]
-                vehs = [v for v in veh_hub[h] if (v.vehicule_id, d, m) in ys]
-                inst = construire_instance(h, d, m, ls, vehs, don)
+            # Étapes 1 et 2, répétées tant que des visites planifiées ne tiennent pas dans leur journée
+            coupes, faites, plan = [], {}, None
+            for essai in range(replanifications_max + 1):
+                # ---------------- Étape 1 (M5 3.1)
+                r1 = resoudre_etape1(h, lignes_h, veh_hub[h], don, kappa_bar, env, stats, coupes)
+                if plan is not None and not r1["info"]["a_solution"]:
+                    break
+                jours, ys = r1["jours"], r1["y"]
+                # ---------------- Étape 2 (M5 3.2 à 3.5), une instance par (hub, jour, type)
+                cles = sorted({(jours[l.ligne_id], l.instance) for l in lignes_h if l.ligne_id in jours},
+                              key=lambda k: (k[0], INSTANCES.index(k[1])))
+                journees, neuves, cout = [], [], 0.0
+                perdues = len(lignes_h) - len(jours)  # lignes sans jour
+                for (d, m) in cles:
+                    ls = [l for l in lignes_h if jours.get(l.ligne_id) == d and l.instance == m]
+                    vehs = [v for v in veh_hub[h] if (v.vehicule_id, d, m) in ys]
+                    cle = (d, m, tuple(sorted(l.ligne_id for l in ls)), tuple(v.vehicule_id for v in vehs))
+                    if cle not in faites:
+                        faites[cle] = resoudre_journee(h, d, m, ls, vehs)
+                    inst, r2, liens, ctx = faites[cle]
+                    journees.append(faites[cle])
+                    omis = r2["omis"] if r2 else [vi.point_id for vi in inst.visites]
+                    perdues += sum(len(inst.visite(p).lignes) for p in omis)
+                    if r2 and r2["info"]["a_solution"]:
+                        cout += r2["info"]["objectif"] - params["penalite_non_servi_M5_dt"] * len(omis)
+                    if omis and vehs:
+                        # solution prouvée optimale : aucune tournée ne sert plus de visites que celle-ci
+                        sures = r2["info"]["statut"] == "OPTIMAL"
+                        neuves.append({"instance": m, "vehicules": {v.vehicule_id for v in vehs},
+                                       "groupes": [[l.ligne_id for l in vi.lignes] for vi in inst.visites],
+                                       "max_visites": len(inst.visites) - (len(omis) if sures else 1)})
+                total = cout + params["penalite_non_servi_M5_dt"] * perdues
+                if plan is None or total < plan[0] - 1e-6:
+                    plan = (total, journees)
+                if not neuves:
+                    break
+                print(f"[M5] {h} essai {essai + 1} : {perdues} lignes non servies, jours à replanifier")
+                coupes += neuves
+
+            for inst, r2, liens, ctx in plan[1]:
+                d, m, vehs = inst.jour, inst.instance, inst.vehicules
                 for vi in inst.visites:
                     for l in vi.lignes:
                         groupe_visite[l.ligne_id] = vi.lignes
                 if not vehs:
                     print(f"[M5] {h} jour {d} {m} : aucun véhicule affecté, {len(inst.visites)} visites non servies")
                     continue
-                if not graphe_charge and not sans_filtre:
-                    graphe, graphe_charge = charger_graphe(data_dir, points), True
-                pids = [vi.point_id for vi in visites_valides(inst)]
-                vallees = [] if sans_filtre else groupes_vallees(graphe, h, pids)
-                liens, nb_g, nb_p = {}, 0, 0
-                for typ in sorted({v.type_matrice for v in vehs}):
-                    g, p = liens_gardes(inst, typ, mat, params, vallees, sans_filtre)
-                    liens[typ] = g
-                    nb_g += len(g)
-                    nb_p += len(p)
-                bal = balayage(inst, mat, params, points)
-                ctx = {"etape": 2, "hub_id": h, "jour": d, "instance": m, "variante": "normal",
-                       "nb_liens_gardes": nb_g, "nb_liens_possibles": nb_p, "cout_balayage": bal["cout"]}
-                r2 = resoudre_vrptw(inst, liens, mat, params, env, stats, ctx)
                 infos2.append(r2["info"])
                 if verifier_balayage_fixe:
                     # Test 4 de la note : solution du balayage fixée dans le modèle (liens du balayage ajoutés)
+                    bal = balayage(inst, mat, params, points)
                     liens_f = {typ: set(s) for typ, s in liens.items()}
                     vpar = {v.vehicule_id: v for v in vehs}
                     for vid, arcs in bal["arcs"].items():

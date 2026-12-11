@@ -74,9 +74,12 @@ def point_4x4_seulement(mat, hub_id: str, point_id: str) -> bool:
     return not (mat.accessible(hub_id, point_id, TYPE_CAMIONNETTE) and mat.accessible(point_id, hub_id, TYPE_CAMIONNETTE))
 
 
-def resoudre_etape1(hub_id: str, lignes: list, vehicules: list, donnees, kappa_bar: float, env, stats) -> dict:
+def resoudre_etape1(hub_id: str, lignes: list, vehicules: list, donnees, kappa_bar: float, env, stats,
+                    coupes=()) -> dict:
     """PLNE de l'étape 1 pour un hub. Renvoie {"jours": {ligne_id: jour}, "y": set((vid, d, m)), "info": ...}.
 
+    coupes : journées que l'étape 2 n'a pas pu servir en entier (voir run_M5), sous la forme
+    {"instance", "groupes": [[ligne_id...] par visite], "max_visites", "vehicules": set(vid)}.
     Sans solution (licence, erreur, limite de temps sans solution) : aucune ligne affectée."""
     params, mat, points = donnees.params, donnees.matrices, donnees.points
     lignes = sorted(lignes, key=lambda l: l.ligne_id)
@@ -135,6 +138,27 @@ def resoudre_etape1(hub_id: str, lignes: list, vehicules: list, donnees, kappa_b
     for (l1, l2, d), var in gamma.items():
         model.addConstr(var <= delta[l1, d], name=f"gamma1[{l1},{l2},{d}]")
         model.addConstr(var <= delta[l2, d], name=f"gamma2[{l1},{l2},{d}]")
+
+    # Retour de l'étape 2 : avec ces véhicules, au plus max_visites de ces visites tiennent dans une
+    # journée. Horaires et trajets ne dépendent pas du jour : la limite vaut pour tous les jours, sinon la
+    # journée trop chargée serait seulement déplacée. Un véhicule de plus lève la limite (vérifié ensuite).
+    for k, c in enumerate(coupes):
+        m = c["instance"]
+        for d in sorted({d for (d, mm) in jours_instances if mm == m}):
+            groupes = [lids for lids in c["groupes"] if all((l, d) in delta for l in lids)]
+            if len(groupes) <= c["max_visites"]:
+                continue
+            presentes = []
+            for g, lids in enumerate(groupes):
+                if len(lids) == 1:
+                    presentes.append(delta[lids[0], d])
+                else:  # visite de plusieurs lignes : comptée si toutes ses lignes sont ce jour-là
+                    z = model.addVar(lb=0.0, ub=1.0, name=f"coupe_visite[{k},{d},{g}]")
+                    model.addConstr(z >= gp.quicksum(delta[l, d] for l in lids) - (len(lids) - 1))
+                    presentes.append(z)
+            autres = [y[v.vehicule_id, d, m] for v in vehicules if v.vehicule_id not in c["vehicules"]]
+            model.addConstr(gp.quicksum(presentes) <= c["max_visites"]
+                            + (len(presentes) - c["max_visites"]) * gp.quicksum(autres), name=f"coupe[{k},{d}]")
 
     info = optimiser(model, params, {"etape": 1, "hub_id": hub_id, "variante": "normal"}, stats)
     jours, ys = {}, set()
