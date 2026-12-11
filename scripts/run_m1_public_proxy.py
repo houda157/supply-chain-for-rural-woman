@@ -38,6 +38,8 @@ def main() -> int:
     ap.add_argument("--max-sites", type=int, default=5)
     ap.add_argument("--scenarios", type=int, default=1)
     ap.add_argument("--periods", type=int, default=1)
+    ap.add_argument("--label", default="public_proxy",
+                    help="kind label written into outputs (e.g. 'demo')")
     ap.add_argument("--compile-only", action="store_true")
     ap.add_argument("--variant", default="expected", choices=["expected", "worst", "cvar"])
     ap.add_argument("--mip-gap", type=float, default=None)
@@ -61,8 +63,9 @@ def main() -> int:
     try:
         res = compile_m1_tables(
             cfg, out_dir=m1, m1_root=m1, contracts_dir=contracts,
-            label="public_proxy",
-            meta_extra={"scope": args.scope, "assumptions": manifest["assumptions"],
+            label=args.label,
+            meta_extra={"scope": args.scope, "label": args.label,
+                        "assumptions": manifest["assumptions"],
                         "sources": manifest["sources"]})
     except CompileBlocked as exc:
         print(json.dumps({"compile_blockers": exc.blockers}, indent=2), file=sys.stderr)
@@ -91,7 +94,7 @@ def main() -> int:
 
     public = {k: report.get(k) for k in
               ("status_name", "obj", "bound", "mip_gap", "runtime_s")}
-    public.update({"official": False, "kind": "public_proxy", "scope": args.scope,
+    public.update({"official": False, "kind": args.label, "scope": args.scope,
                    "proxy_manifest": str(Path(manifest["files"]["m1"]).parents[1] /
                                          "proxy_manifest.json"),
                    "written": report.get("written", {})})

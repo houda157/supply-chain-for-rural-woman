@@ -61,7 +61,27 @@ def _period_ids(n: int) -> list[str]:
         return [f"{YEAR}-P1"]
     if n == 12:
         return [f"{YEAR}-{m:02d}" for m in range(1, 13)]
+    if n == 2:
+        return [f"{YEAR}-H1", f"{YEAR}-H2"]
     return [f"{YEAR}-P{i + 1}" for i in range(n)]
+
+
+def _seasonal_weights(periods_ids: list[str]) -> dict[tuple[str, str], float]:
+    """Demo-ish seasonal split (sums to 1 per product). [A] assumption."""
+    fig_month = {1: 0.04, 2: 0.03, 3: 0.03, 4: 0.05, 5: 0.07, 6: 0.10,
+                 7: 0.14, 8: 0.15, 9: 0.13, 10: 0.12, 11: 0.07, 12: 0.06}
+    olive_month = {1: 0.08, 2: 0.10, 3: 0.05, 4: 0.02, 5: 0.01, 6: 0.01,
+                   7: 0.01, 8: 0.02, 9: 0.08, 10: 0.12, 11: 0.20, 12: 0.31}
+    if len(periods_ids) == 12:
+        return {("FIG", f"2026-{m:02d}"): fig_month[m] for m in range(1, 13)} | {
+            ("OLIVE", f"2026-{m:02d}"): olive_month[m] for m in range(1, 13)}
+    if len(periods_ids) == 2:
+        return {("FIG", "2026-H1"): 0.32, ("FIG", "2026-H2"): 0.68,
+                ("OLIVE", "2026-H1"): 0.27, ("OLIVE", "2026-H2"): 0.73}
+    if len(periods_ids) == 1:
+        return {("FIG", periods_ids[0]): 1.0, ("OLIVE", periods_ids[0]): 1.0}
+    w = 1.0 / len(periods_ids)
+    return {(p, t): w for p in PRODUCTS for t in periods_ids}
 
 
 def _write(df: pd.DataFrame, path: Path) -> None:
@@ -300,7 +320,6 @@ def build_public_proxy(cfg: DataConfig, *, out_root: str | Path | None = None,
     bdist = bdist.rename(columns={"origin_id": "block_id"})
 
     periods_ids = _period_ids(periods)
-    scen_ids = [f"S{i}" for i in range(scenarios)]
     products = list(PRODUCTS)
 
     ctx = blocks[["block_id", "zone_id", "dist_to_forest_km", "dist_to_post_km",
@@ -338,17 +357,45 @@ def build_public_proxy(cfg: DataConfig, *, out_root: str | Path | None = None,
                 })
     _write(pd.DataFrame(hz_rows), contracts / "harvest_zone_params.csv")
 
-    sea_rows = [{"product_id": p, "m1_period_id": t, "season_weight": 1.0 / len(periods_ids)}
-                for p in products for t in periods_ids]
+    if scenarios == 3:
+        scen_ids = ["S_base", "S_dry", "S_good"]
+        scen_probs = [0.5, 0.3, 0.2]
+        scen_factors = {"S_base": 1.0, "S_dry": 0.6, "S_good": 1.3}
+        scen_zeta = {"S_base": 1.0, "S_dry": 0.9, "S_good": 1.1}
+    elif scenarios == 1:
+        scen_ids = ["S0"]
+        scen_probs = [1.0]
+        scen_factors = {"S0": 1.0}
+        scen_zeta = {"S0": 1.0}
+    else:
+        scen_ids = [f"S{i}" for i in range(scenarios)]
+        scen_probs = [1.0 / scenarios] * scenarios
+        scen_factors = {s: 1.0 for s in scen_ids}
+        scen_zeta = {s: 1.0 for s in scen_ids}
+
+    seasonal_map = _seasonal_weights(periods_ids)
+    sea_rows = [{"product_id": p, "m1_period_id": t, "season_weight": w}
+                for (p, t), w in seasonal_map.items()]
     _write(pd.DataFrame(sea_rows), contracts / "seasonal_profile.csv")
 
-    _write(pd.DataFrame([{"scenario_id": s, "prob_s": 1.0 / len(scen_ids),
-                          "hub_availability_json": "{}"} for s in scen_ids]),
+    _write(pd.DataFrame([{"scenario_id": s, "prob_s": prob,
+                          "hub_availability_json": "{}"}
+                         for s, prob in zip(scen_ids, scen_probs)]),
            contracts / "scenario_probabilities.csv")
 
-    _write(pd.DataFrame(columns=["zone_id", "product_id", "m1_period_id",
-                                 "contract_demand_kg"]),
-           contracts / "buyer_contract_demand.csv")
+    pop_k = pop.set_index("zone_id")["population"].to_dict()
+    cons_p = {"FIG": 0.90, "OLIVE": 0.90}
+    buyer_rows = []
+    for z in scope_zones:
+        popz = float(pop_k.get(z, 0.0))
+        for p in products:
+            for t in periods_ids:
+                kg = popz * 0.04 * cons_p[p] * float(seasonal_map[(p, t)])
+                if kg > 0:
+                    buyer_rows.append({"zone_id": z, "product_id": p,
+                                       "m1_period_id": t,
+                                       "contract_demand_kg": round(float(kg), 2)})
+    _write(pd.DataFrame(buyer_rows), contracts / "buyer_contract_demand.csv")
 
     pen = pd.DataFrame({"zone_id": scope_zones, "year": YEAR, "current_pen": 0.10})
     _write(pen, contracts / "penetration_profile.csv")
@@ -371,8 +418,8 @@ def build_public_proxy(cfg: DataConfig, *, out_root: str | Path | None = None,
                                 "inbound_kg_per_period": 50000.0,
                                 "storage_m3": 500.0}},
         "cons_p": {"FIG": 0.90, "OLIVE": 0.90},
-        "zeta_s": {s: 1.0 for s in scen_ids},
-        "scenario_supply_factor": {s: 1.0 for s in scen_ids},
+        "zeta_s": scen_zeta,
+        "scenario_supply_factor": scen_factors,
         "year": YEAR,
         "d_max_post_km": 10.0, "post_weight_kg": 1.0,
         "post_products": products, "post_penalty_tnd_per_kg": 0.0,
