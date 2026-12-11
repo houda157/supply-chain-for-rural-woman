@@ -1,0 +1,17 @@
+{
+  "supply_coverage": 1.0,
+  "demand_coverage": 1.0,
+  "post_share": 0.0,
+  "fix_tnd_per_year": 100.0,
+  "expected_total_tnd": 402.931,
+  "solver": {
+    "status_name": "OPTIMAL",
+    "obj": 402.931,
+    "bound": 402.9309999999996,
+    "mip_gap": 0.0,
+    "runtime_s": 0.018000125885009766,
+    "sol_count": 3
+  },
+  "math_check_expected": 402.931,
+  "variant_note": "strategic M1 estimate; not an executable M4/M5 route cost"
+}

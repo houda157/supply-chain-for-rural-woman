@@ -1,0 +1,13 @@
+scenario_id,origin_id,destination_id,cost_tnd_per_kg,leg
+S0,B1,H1,0.01,collection
+S0,B1,H2,0.02,collection
+S0,B2,H1,0.01,collection
+S0,B2,H2,0.02,collection
+S1,B1,H1,0.01,collection
+S1,B1,H2,0.02,collection
+S1,B2,H1,0.01,collection
+S1,B2,H2,0.02,collection
+S0,H1,K1,0.005,delivery
+S0,H2,K1,0.008,delivery
+S1,H1,K1,0.005,delivery
+S1,H2,K1,0.008,delivery

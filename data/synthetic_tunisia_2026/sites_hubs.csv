@@ -1,0 +1,5 @@
+hub_id,option_construction,capex_dt,opex_fixe_dt_an,capacite_stockage_kg,capacite_traitement_kg_semaine,accepte_frais,accepte_seche,accepte_fini,cout_fixe_transfert_dt,pente_p90_pct,eau,distance_oued_m,occupation_sol_exclue,zone_protegee,distance_route_m,batiment_verifie
+H01,retrofit,20000,2000,2000,300,1,1,1,15,5,0,500,0,0,200,1
+H01,neuf_petit,50000,3000,5000,600,1,1,1,15,5,0,500,0,0,200,1
+H02,retrofit,30000,2500,3000,400,0,1,1,20,8,0,800,0,0,300,1
+H03,neuf_petit,40000,2500,3000,400,1,1,1,25,3,0,900,0,0,100,0

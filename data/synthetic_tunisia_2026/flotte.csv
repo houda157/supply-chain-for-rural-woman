@@ -1,0 +1,4 @@
+vehicule_id,hub_id,type_vehicule,capacite_kg,poids_vide_kg,cout_fixe_dt,cout_km_dt,heure_debut_min,heure_fin_min,disponible
+V01,H01,camionnette,1000,1500,80,0.5,360,1080,1
+V02,H02,camionnette,1000,1500,80,0.5,360,1080,1
+V03,H03,camionnette,1000,1500,80,0.5,360,1080,1

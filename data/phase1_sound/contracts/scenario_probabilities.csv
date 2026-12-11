@@ -1,0 +1,4 @@
+scenario_id,prob_s,hub_availability_json
+S_base,0.5,{}
+S_dry,0.3,{}
+S_good,0.2,{}

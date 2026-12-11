@@ -1,0 +1,2 @@
+hub_id,build_option,lon,lat,inbound_kg_per_period,storage_m3,fixed_tnd_per_year,capex_tnd
+H002,new,8.790974197037407,36.941960906583205,50000.0,500.0,101395.44848018678,739500.0

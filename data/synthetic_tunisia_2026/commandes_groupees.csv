@@ -1,0 +1,2 @@
+commande_id,client_id,produit_id,quantite_kg,semaine,delai_max_jours,grade_min
+GRP001,C0003,PR02,50,2,3,1

@@ -1,0 +1,3 @@
+scenario_id,collection,postal,unserved_supply,delivery,holding,unmet_demand,R_s
+S0,10.8,0.0,0.0,1.5,300.0,0.0,312.3
+S1,9.719999999999999,0.0,0.0,1.35,270.0,0.0,281.07

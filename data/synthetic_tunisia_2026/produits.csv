@@ -1,0 +1,3 @@
+produit_id,nom,categorie,kg_par_unite,stockable,duree_vie_semaines,taux_perte_reception,cout_stockage_dt_kg_semaine,valeur_perte_dt_kg,stock_securite_kg,delai_max_frais_h,prix_catalogue_dt_kg,coef_volume
+PR01,thym frais,frais,1,0,1,0,0.1,5,0,24,12,1.0
+PR02,miel,fini,1,1,26,0,0.02,30,10,,40,1.2

@@ -1,0 +1,2 @@
+hub_id,build_option,lon,lat,inbound_kg_per_period,storage_m3,fixed_tnd_per_year,capex_tnd
+H1,retrofit,9.0,36.5,500.0,100.0,100.0,100000.0

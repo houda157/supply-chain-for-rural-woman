@@ -1,0 +1,7 @@
+produit_id,niveau_remise_id,coef_demande
+PR01,NR1,1.0
+PR01,NR2,1.04
+PR01,NR3,1.08
+PR02,NR1,1.0
+PR02,NR2,1.04
+PR02,NR3,1.08

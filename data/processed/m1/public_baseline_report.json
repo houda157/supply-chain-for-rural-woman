@@ -1,0 +1,55 @@
+{
+  "kind": "public_baseline",
+  "official": false,
+  "warning": "Public baseline only. NOT official [T] data. Strict compiler stays blocked until the gaps below are filled with real data.",
+  "raster_used": {
+    "path": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\worldpop_female_15_64_100m.tif",
+    "kind": "worldpop_female_15_64"
+  },
+  "zones": {
+    "source": "C:\\Users\\HP\\orange final\\Smart-Capex-Web-AI\\data\\SmartCapex_COMPLETE_DATA_PACK\\03_Matrices_et_Donnees_Spatiales\\tunisia_adm2_geoboundaries.geojson",
+    "count": 264,
+    "population_total": 4118419.7069168673
+  },
+  "blocks": {
+    "count": 23068,
+    "assigned": 20415,
+    "unmatched": 2653
+  },
+  "sources": {
+    "adm2": {
+      "file": "tunisia_adm2_geoboundaries.geojson",
+      "url": "https://www.geoboundaries.org/",
+      "license": "CC BY 4.0 (geoBoundaries ADM2, TUN)",
+      "provenance_tag": "[K]"
+    },
+    "worldpop_total_2024": {
+      "file": "tun_pop_2024_CN_100m_R2025A_v1.tif",
+      "url": "https://hub.worldpop.org/",
+      "license": "CC BY 4.0 (WorldPop 2024, 100 m, constrained)",
+      "provenance_tag": "[K]"
+    },
+    "worldpop_female_15_64": {
+      "file": "worldpop_female_15_64_100m.tif",
+      "url": "https://hub.worldpop.org/",
+      "license": "CC BY 4.0 (WorldPop 2024, 100 m, constrained)",
+      "provenance_tag": "[K]",
+      "note": "derived in-repo from WorldPop age/sex rasters; target population for E8"
+    }
+  },
+  "written": {
+    "zone_population": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\zone_population.csv",
+    "block_zone": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\block_zone.csv",
+    "zone_ids": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\zone_ids.csv",
+    "block_context_partial": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\block_context.partial.csv"
+  },
+  "blocking_gaps": [
+    "block_context.dist_to_forest_km: needs a forest/land-cover layer (DGF map or ESA WorldCover)",
+    "block_context.dist_to_post_km: needs La Poste office locations",
+    "candidate_sites.*: needs real candidate hub coordinates + E17 site attributes",
+    "producer_registry / offers: primary [T] data, not published",
+    "harvest_zone_params (species area, rotation, accessible share): [T] provincial data",
+    "seasonal_profile, scenario_probabilities, penetration_profile: [T] design choices",
+    "buyer_contract_demand, transport_quotes, cost params: [T] negotiated/contract data"
+  ]
+}

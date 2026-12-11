@@ -1,0 +1,27 @@
+{
+  "kind": "osm_public",
+  "official": false,
+  "warning": "OSM-derived public baseline; forest coverage is real but incomplete. Not official [T] data.",
+  "source": {
+    "pbf": "tunisia-260925.osm.pbf",
+    "url": "https://download.geofabrik.de/africa/tunisia.html",
+    "license": "ODbL 1.0 (OpenStreetMap contributors)",
+    "provenance_tag": "[K]"
+  },
+  "layers": {
+    "forest_polygons": 1167,
+    "post_offices": 337,
+    "waterways": 8938,
+    "protected_areas": 5
+  },
+  "blocks": {
+    "total": 23068,
+    "written": 20415,
+    "dropped_no_zone": 2653,
+    "within_7_5km_forest": 12841,
+    "inside_forest": 320,
+    "forest_median_km": 4.3040921283436955,
+    "post_median_km": 3.9113389134968393
+  },
+  "written": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\block_context.csv"
+}

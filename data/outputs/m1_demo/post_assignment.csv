@@ -1,0 +1,5 @@
+scenario_id,block_id,post_eligible,post_assigned
+S0,B1,False,False
+S0,B2,False,False
+S1,B1,False,False
+S1,B2,False,False
