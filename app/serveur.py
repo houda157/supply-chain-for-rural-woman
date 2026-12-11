@@ -18,15 +18,17 @@ ICI = Path(__file__).resolve().parent
 # Écran d'attente : visible tout de suite, retiré dès que Streamlit a fini son premier passage (8 s au plus).
 # Sans lui, Streamlit dessine des cadres gris qui bougent plusieurs fois pendant le chargement.
 TETE = """<meta name="description" content="Aide à la décision pour la vente des produits forestiers des productrices rurales en Tunisie : scénarios, carte, tournées et prix.">
-<link rel="preload" href="/app/static/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/static/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/static/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Archivo;src:url(/app/static/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
-body{background:#f6f7f4;margin:0}
+@font-face{font-family:Caprasimo;src:url(/app/static/caprasimo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(/app/static/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+body{background:#ffffff;margin:0}
 .attente #root,.attente #root *{visibility:hidden!important}
-#attente{display:none}.attente #attente{display:flex;position:fixed;inset:0;z-index:9;background:#f6f7f4;font:16px/1.5 Archivo,sans-serif;color:#17231d}
-#attente aside{width:300px;background:#16302a;flex:none;padding:16px 30px;box-sizing:border-box}
+#attente{display:none}.attente #attente{display:flex;position:fixed;inset:0;z-index:9;background:#ffffff;font:16px/1.5 Figtree,sans-serif;color:#2a1533}
+#attente aside{width:300px;background:#33163d;flex:none;padding:16px 30px;box-sizing:border-box}
 #attente p{margin:auto;display:flex;gap:12px;align-items:center;font-size:18px;font-weight:600}
-#attente p::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #cfd8d2;border-top-color:#1d6b4f;animation:tour .8s linear infinite}
+#attente p::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #ded3e2;border-top-color:#6a2c70;animation:tour .8s linear infinite}
 @keyframes tour{to{transform:rotate(1turn)}}
 @media(max-width:767px){#attente aside{display:none}}
 @media(prefers-reduced-motion:reduce){#attente p::before{animation:none}}
@@ -62,6 +64,9 @@ class Accueil:
                 html = h.get(b"content-type", b"").startswith(b"text/html") and m["status"] == 200 \
                     and not scope["path"].startswith("/component/")
                 if not html:
+                    if scope["path"].endswith(("/carte.js", "/carte.css")):  # sinon Cloudflare garde l'ancienne carte 4 h
+                        m = {**m, "headers": [x for x in m["headers"] if x[0].lower() != b"cache-control"]
+                             + [(b"cache-control", b"private, no-store")]}
                     return await send(m)
                 debut = m
             elif m["type"] == "http.response.body" and html:
