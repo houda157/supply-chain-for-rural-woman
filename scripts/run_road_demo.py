@@ -81,6 +81,8 @@ def add_extra_candidate_sites(d: Path) -> None:
         for other, cb in coords.items():
             if other == hid:
                 continue
+            if other in EXTRA_HUBS and hid > other:
+                continue  # both directions already added from the smaller hub id
             for a, b in ((hid, other), (other, hid)):
                 km = data_gen._km(coords[a], coords[b])
                 for vt, speed in (("camionnette", 55 if km > 25 else 40), ("4x4", 32)):
@@ -125,10 +127,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", default=str(ROOT / "data" / "processed" / "tiles" / "pilot_nw.graphml"))
     ap.add_argument("--weeks", type=int, default=3)
     ap.add_argument("--max-snap-m", type=float, default=5000.0)
-    ap.add_argument("--extra-hubs", action="store_true",
-                    help="also add candidate-only hubs H06-H08 (Tabarka/Fernana/Bousalem); "
-                         "experimental: currently makes vault M1 infeasible via its "
-                         "candidate shortlist, off by default")
+    ap.add_argument("--no-extra-hubs", action="store_true",
+                    help="do not add candidate-only hubs H06-H08 (default: added; "
+                         "vault M1 now retries unfiltered if sparsification "
+                         "makes it infeasible)")
     a = ap.parse_args(argv)
 
     d = Path(a.data_dir)
@@ -146,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     from src.m6_tarification import run_M6
 
     data_gen.build_rich(d)
-    if a.extra_hubs:
+    if not a.no_extra_hubs:
         add_extra_candidate_sites(d)
     road_report = install_real_roads(d, a.graph, rcyc)
     print(f"road layer: snapped {len(road_report['snapped'])}/{road_report['points']} points, "

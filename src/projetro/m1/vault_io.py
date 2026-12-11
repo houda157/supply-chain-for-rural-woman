@@ -170,7 +170,8 @@ def _blocks(prods: pd.DataFrame, total_offer: dict[str, float], radius_m: float
     return block_of
 
 
-def prepare_inputs(data_dir: str | Path = "data") -> tuple[M1Inputs, VaultContext]:
+def prepare_inputs(data_dir: str | Path = "data",
+                   *, knn_override: int | None = None) -> tuple[M1Inputs, VaultContext]:
     d = Path(data_dir)
     par = _Params(_read(d, "parametres.csv", ["cle", "valeur"]))
 
@@ -418,7 +419,7 @@ def prepare_inputs(data_dir: str | Path = "data") -> tuple[M1Inputs, VaultContex
     # --- P2 + P4 arcs ------------------------------------------------------------
     L_max = par.get("distance_max_rattachement_km")
     T_fresh_h = par.get("temps_max_frais_min") / 60.0
-    knn = int(par.get("k_hubs_candidats"))
+    knn = knn_override or int(par.get("k_hubs_candidats"))
     tau_col, tau_del = {}, {}
     best_vehicle: dict[tuple[str, str, str], str] = {}
     allowed_b: dict[tuple[str, str], list[str]] = {}
@@ -715,6 +716,16 @@ def run_M1(data_dir: str = "data", *, quiet: bool = True) -> dict:
     """
     inp, ctx = prepare_inputs(data_dir)
     rep = _solve(inp, ctx, variant=ctx.variant, quiet=quiet)
+    if rep["solution"] is None:
+        # k_hubs_candidats sparsification can cut the only feasible arc set
+        # (maths §14 rule 6: heuristics must be checked against the unfiltered
+        # model). Retry once with all candidate arcs before declaring infeasible.
+        inp2, ctx2 = prepare_inputs(data_dir, knn_override=10 ** 9)
+        rep2 = _solve(inp2, ctx2, variant=ctx.variant, quiet=quiet)
+        if rep2["solution"] is not None:
+            ctx2.notes.append("infeasible with k_hubs_candidats sparsification; "
+                              "resolved with all candidate arcs (unfiltered)")
+            inp, ctx, rep = inp2, ctx2, rep2
     rep["inputs"] = inp
     rep["notes"] = ctx.notes
     if rep["solution"] is None:

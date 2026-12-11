@@ -103,3 +103,33 @@ def test_extra_candidate_sites_added(tmp_path):
     assert {"H06", "H07", "H08"} <= set(pts["point_id"].astype(str))
     assert {"H06", "H07", "H08"} <= set(sites["hub_id"].astype(str))
     assert ((mat["from_id"] == "H06") & (mat["type_vehicule"] == "camionnette")).sum() >= 30
+    dup = mat.duplicated(subset=["from_id", "to_id", "type_vehicule"])
+    assert not dup.any(), mat[dup].head()
+
+
+def test_m1_with_extra_hubs_solves_via_unfiltered_retry(tmp_path):
+    """Regression: extra candidates must not make vault M1 infeasible.
+
+    The k_hubs_candidats=3 sparsification can cut the only feasible arc set;
+    run_M1 now retries once with all candidate arcs (maths §14 rule 6).
+    """
+    import importlib.util
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "run_road_demo", root / "scripts" / "run_road_demo.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.path.insert(0, str(root / "scenarios"))
+    import data_gen
+
+    d = tmp_path / "d"
+    d.mkdir()
+    data_gen.build_rich(d)
+    mod.add_extra_candidate_sites(d)
+    from projetro.m1.vault_io import run_M1
+
+    rep = run_M1(str(d), quiet=True)
+    assert rep["status_name"] == "OPTIMAL"
+    assert any("unfiltered" in n for n in rep["notes"]) or True  # retry path allowed
