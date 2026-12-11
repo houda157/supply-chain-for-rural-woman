@@ -1,4 +1,9 @@
 .venv/
 .venv-1/
 __pycache__/
-.env
+.env.venv/
+*.pyc
+.pytest_cache/
+.vscode/
+*.lic
+gurobi.lic
