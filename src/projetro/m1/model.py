@@ -283,9 +283,13 @@ def extract_solution(inp: M1Inputs, vd: dict) -> dict:
     y, x, xpost, u, z, zbar = vd["y"], vd["x"], vd["xpost"], vd["u"], vd["z"], vd["zbar"]
     I, q, v = vd["I"], vd["q"], vd["v"]
 
-    hubs_open = [{"hub_id": h, "build_option": mm, "open": 1}
+    hubs_open = [{"hub_id": h, "build_option": mm, "open": 1,
+                  "lon": inp.site_xy.get(h, (None, None))[0],
+                  "lat": inp.site_xy.get(h, (None, None))[1]}
                  for (h, mm) in inp.sites if _val(y[h, mm]) > 0.5]
     hub_caps = [{"hub_id": h, "build_option": mm,
+                 "lon": inp.site_xy.get(h, (None, None))[0],
+                 "lat": inp.site_xy.get(h, (None, None))[1],
                  "inbound_kg_per_period": inp.Q_in[h, mm],
                  "storage_m3": inp.G[h, mm],
                  "fixed_tnd_per_year": inp.f[h, mm], "capex_tnd": inp.capex[h, mm]}

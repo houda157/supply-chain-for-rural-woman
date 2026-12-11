@@ -4,6 +4,8 @@ Collection / quality-control / storage hubs for Tunisian forest products collect
 Olive and hub transformation are **out of scope**.
 
 - **Maths & interfaces:** [`Projet_RO_Reference_Mathematique_Consolidee_v1.1.md`](Projet_RO_Reference_Mathematique_Consolidee_v1.1.md)
+- **M1 end to end:** [`docs/M1_END_TO_END.md`](docs/M1_END_TO_END.md)
+- **M2 end to end:** [`docs/M2_END_TO_END.md`](docs/M2_END_TO_END.md)
 - **Data sources & file formats:** [`docs/DATA_SOURCES_AND_FORMATS.md`](docs/DATA_SOURCES_AND_FORMATS.md)
 - **Source manifest:** [`data/registry/source_manifest.csv`](data/registry/source_manifest.csv)
 
@@ -27,6 +29,21 @@ Olive and hub transformation are **out of scope**.
 pip install -e ".[dev]"
 pytest
 ```
+
+## M2 + dashboard quickstart
+
+```powershell
+# 1. run the allocation demo (restricted license is enough)
+python scripts\run_m2.py --demo --run-dir data\outputs\m2_demo
+
+# 2. if M1 demo outputs exist, point the dashboard at them
+python scripts\run_m1.py --demo --run-dir data\outputs\m1_demo
+python scripts\run_dashboard.py        # opens Streamlit in the browser
+```
+
+The dashboard shows M1 hubs/capacities/costs, M2 allocations/orders/fairness,
+and a Tunisia map (ADM2 polygons shaded by WorldPop female 15–64, open hubs).
+Map tiles use OpenStreetMap; tables work offline.
 
 ## Repository layout
 
@@ -77,6 +94,6 @@ if report["status_name"] == "INFEASIBLE":
 
 ## Build order (from maths §12.2)
 
-`Phase 0 scaffold (done) → 1 road/GIS + real data ingestion → 2 M1 → 3 M2 → 4 M3 schema → 5 M6 → 6 M4 → 7 M5 → 8 feedback loop → 9 QA`.
+`Phase 0 scaffold (done) → 1 road/GIS + real data ingestion → 2 M1 (done) → 3 M2 (done) → 4 M3 schema → 5 M6 → 6 M4 → 7 M5 → 8 feedback loop → 9 QA`.
 
 **M3 is blocked** on the team's objective/lot/expiry spec (maths §5, §11); only its schema and stock-conservation checks are implemented.
