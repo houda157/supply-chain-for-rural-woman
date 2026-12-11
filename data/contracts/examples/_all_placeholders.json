@@ -1,0 +1,442 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "is_placeholder": true,
+  "note": "Loaders refuse this bundle unless allow_placeholder=True.",
+  "datasets": {
+    "producer_registry": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "producer_registry",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "producer_id",
+        "block_id",
+        "governorate",
+        "delegation",
+        "imada_sector",
+        "lat",
+        "lon",
+        "harvest_zone_id",
+        "is_active",
+        "registered_year",
+        "notes"
+      ],
+      "rows": [
+        {
+          "producer_id": "P0001",
+          "block_id": "BLK_TUN_000001",
+          "governorate": "Beja",
+          "delegation": "Nefza",
+          "imada_sector": "Example sector",
+          "lat": 36.95,
+          "lon": 8.75,
+          "harvest_zone_id": "HZ0001",
+          "is_active": true,
+          "registered_year": 2024,
+          "notes": "PLACEHOLDER source/date"
+        }
+      ]
+    },
+    "harvest_zone_params": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "harvest_zone_params",
+      "is_placeholder": true,
+      "provenance_tag": "[T] (aggregates from DGF/IFPON are [K])",
+      "fields": [
+        "harvest_zone_id",
+        "product_id",
+        "m1_period_id",
+        "species_area_ha",
+        "sustainable_yield_kg_per_ha",
+        "accessible_share",
+        "rotation_share",
+        "protected_flag",
+        "climate_factor_base",
+        "burn_share_base",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "harvest_zone_id": "HZ0001",
+          "product_id": "PINHAL",
+          "m1_period_id": "2026-01",
+          "species_area_ha": 120.0,
+          "sustainable_yield_kg_per_ha": 35.0,
+          "accessible_share": 0.6,
+          "rotation_share": 0.5,
+          "protected_flag": false,
+          "climate_factor_base": 1.0,
+          "burn_share_base": 0.02,
+          "source": "PLACEHOLDER DGF/IFPON",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "candidate_sites": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "candidate_sites",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "hub_id",
+        "lat",
+        "lon",
+        "build_option",
+        "existing_building_area_m2",
+        "land_cost_tnd",
+        "building_unit_cost_tnd_per_m2",
+        "water_availability",
+        "dist_to_oued_m",
+        "slope_pct_p90",
+        "land_cover_class",
+        "protected_flag",
+        "dist_to_road_m",
+        "access_work_cost_tnd",
+        "electricity_connection_cost_tnd",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "hub_id": "HUB0001",
+          "lat": 36.5,
+          "lon": 8.8,
+          "build_option": "new_small",
+          "existing_building_area_m2": 0.0,
+          "land_cost_tnd": 0.0,
+          "building_unit_cost_tnd_per_m2": 0.0,
+          "water_availability": true,
+          "dist_to_oued_m": 500.0,
+          "slope_pct_p90": 12.0,
+          "land_cover_class": "PLACEHOLDER",
+          "protected_flag": false,
+          "dist_to_road_m": 150.0,
+          "access_work_cost_tnd": 0.0,
+          "electricity_connection_cost_tnd": 0.0,
+          "source": "PLACEHOLDER",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "declared_offers": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "declared_offers",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "producer_id",
+        "product_id",
+        "week_id",
+        "offer_kg",
+        "grade",
+        "pool",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "producer_id": "P0001",
+          "product_id": "PINHAL",
+          "week_id": "2026-W03",
+          "offer_kg": 50.0,
+          "grade": "A",
+          "pool": "shared",
+          "source": "PLACEHOLDER",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "group_orders": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "group_orders",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "order_id",
+        "product_id",
+        "zone_id",
+        "quantity_kg",
+        "deadline_week_id",
+        "min_grade",
+        "order_price_tnd_per_kg",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "order_id": "O0001",
+          "product_id": "PINHAL",
+          "zone_id": "TUN_DELEG_101",
+          "quantity_kg": 500.0,
+          "deadline_week_id": "2026-W05",
+          "min_grade": "B",
+          "order_price_tnd_per_kg": 0.0,
+          "source": "PLACEHOLDER",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "buyer_contract_demand": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "buyer_contract_demand",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "zone_id",
+        "product_id",
+        "m1_period_id",
+        "contract_demand_kg",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "zone_id": "TUN_DELEG_101",
+          "product_id": "PINHAL",
+          "m1_period_id": "2026-01",
+          "contract_demand_kg": 200.0,
+          "source": "PLACEHOLDER",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "transport_quotes": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "transport_quotes",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "origin_id",
+        "destination_id",
+        "mode",
+        "road_cost_rate_tnd_per_kg_km",
+        "fixed_trip_cost_tnd",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "origin_id": "BLK_TUN_000001",
+          "destination_id": "HUB0001",
+          "mode": "truck",
+          "road_cost_rate_tnd_per_kg_km": 0.0,
+          "fixed_trip_cost_tnd": 0.0,
+          "source": "PLACEHOLDER real quote",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "vehicle_fleet": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "vehicle_fleet",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "vehicle_id",
+        "hub_id",
+        "vehicle_class",
+        "payload_kg",
+        "shift_start",
+        "shift_end",
+        "fixed_cost_tnd_per_day",
+        "fuel_rate_l_per_km",
+        "load_factor",
+        "source",
+        "date"
+      ],
+      "rows": [
+        {
+          "vehicle_id": "V0001",
+          "hub_id": "HUB0001",
+          "vehicle_class": "van",
+          "payload_kg": 800.0,
+          "shift_start": "08:00",
+          "shift_end": "17:00",
+          "fixed_cost_tnd_per_day": 0.0,
+          "fuel_rate_l_per_km": 0.0,
+          "load_factor": 0.8,
+          "source": "PLACEHOLDER",
+          "date": "2026-01-01"
+        }
+      ]
+    },
+    "cost_parameters": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "cost_parameters",
+      "is_placeholder": true,
+      "provenance_tag": "[T]/[A]",
+      "parameters": {
+        "fuel_price_tnd_per_l": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "driver_wage_tnd_per_h": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "crf_rate": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "crf_years": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "handling_cost_kg_tnd": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "unserved_penalty_supply": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "unserved_penalty_demand": {
+          "value": null,
+          "tag": "[T]",
+          "source": ""
+        },
+        "cap0_kg_season": {
+          "value": 440,
+          "tag": "[A]",
+          "source": "reference prior"
+        },
+        "epsilon0": {
+          "value": 0.2,
+          "tag": "[A]",
+          "source": "reference prior"
+        }
+      }
+    },
+    "scenario_probabilities": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "scenario_probabilities",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "scenario_id",
+        "description",
+        "closure_severity",
+        "hub_availability_json",
+        "prob_s"
+      ],
+      "rows": [
+        {
+          "scenario_id": "S0",
+          "description": "PLACEHOLDER base",
+          "closure_severity": "none",
+          "hub_availability_json": "{}",
+          "prob_s": 1.0
+        }
+      ]
+    },
+    "seasonal_profile": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "seasonal_profile",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "product_id",
+        "m1_period_id",
+        "season_weight"
+      ],
+      "rows": [
+        {
+          "product_id": "PINHAL",
+          "m1_period_id": "2026-01",
+          "season_weight": 0.0833
+        }
+      ]
+    },
+    "penetration_profile": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "penetration_profile",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "zone_id",
+        "year",
+        "pen_max",
+        "p_d",
+        "q_d",
+        "gamma",
+        "current_pen"
+      ],
+      "rows": [
+        {
+          "zone_id": "TUN_DELEG_101",
+          "year": 2026,
+          "pen_max": 0.3,
+          "p_d": 0.5,
+          "q_d": 2.0,
+          "gamma": 1.0,
+          "current_pen": 0.05
+        }
+      ]
+    },
+    "commercial_pricing": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "commercial_pricing",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "zone_id",
+        "product_id",
+        "week_id",
+        "option_o",
+        "delay_days",
+        "fee_tnd",
+        "commission_level",
+        "discount_level",
+        "demand_kg",
+        "capacity_kg",
+        "c_log_tnd",
+        "kg_per_order_p",
+        "price_tnd_per_kg"
+      ],
+      "rows": [
+        {
+          "zone_id": "TUN_DELEG_101",
+          "product_id": "PINHAL",
+          "week_id": "2026-W03",
+          "option_o": "O1",
+          "delay_days": 1,
+          "fee_tnd": 0.0,
+          "commission_level": "C0",
+          "discount_level": "D0",
+          "demand_kg": 0.0,
+          "capacity_kg": 0.0,
+          "c_log_tnd": 0.0,
+          "kg_per_order_p": 0.0,
+          "price_tnd_per_kg": 0.0
+        }
+      ]
+    },
+    "expiry_inputs": {
+      "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+      "dataset": "expiry_inputs",
+      "is_placeholder": true,
+      "provenance_tag": "[T]",
+      "fields": [
+        "product_id",
+        "week_id",
+        "near_expiry_kg_E",
+        "expiry_penalty_psi"
+      ],
+      "rows": [
+        {
+          "product_id": "PINHAL",
+          "week_id": "2026-W03",
+          "near_expiry_kg_E": 0.0,
+          "expiry_penalty_psi": 0.0
+        }
+      ]
+    }
+  }
+}

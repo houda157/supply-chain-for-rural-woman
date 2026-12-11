@@ -1,0 +1,32 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "postal_tariff",
+  "is_placeholder": false,
+  "provenance_tag": "[K]",
+  "fields": [
+    "service",
+    "origin_zone",
+    "destination_zone",
+    "weight_band_min_kg",
+    "weight_band_max_kg",
+    "fixed_tariff_tnd",
+    "per_extra_kg_tnd",
+    "max_weight_kg",
+    "source_url",
+    "date"
+  ],
+  "rows": [
+    {
+      "service": "colis_domestic",
+      "origin_zone": "TN",
+      "destination_zone": "TN",
+      "weight_band_min_kg": 0.0,
+      "weight_band_max_kg": 2.0,
+      "fixed_tariff_tnd": 4.3,
+      "per_extra_kg_tnd": 0.3,
+      "max_weight_kg": 30.0,
+      "source_url": "http://www.poste.tn/nos_tarifs.php?code=3",
+      "date": "2025-01-01"
+    }
+  ]
+}

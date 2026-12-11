@@ -1,0 +1,24 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "buyer_contract_demand",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "zone_id",
+    "product_id",
+    "m1_period_id",
+    "contract_demand_kg",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "zone_id": "TUN_DELEG_101",
+      "product_id": "PINHAL",
+      "m1_period_id": "2026-01",
+      "contract_demand_kg": 200.0,
+      "source": "PLACEHOLDER",
+      "date": "2026-01-01"
+    }
+  ]
+}

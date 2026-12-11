@@ -1,0 +1,53 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "cost_parameters",
+  "is_placeholder": true,
+  "provenance_tag": "[T]/[A]",
+  "parameters": {
+    "fuel_price_tnd_per_l": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "driver_wage_tnd_per_h": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "crf_rate": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "crf_years": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "handling_cost_kg_tnd": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "unserved_penalty_supply": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "unserved_penalty_demand": {
+      "value": null,
+      "tag": "[T]",
+      "source": ""
+    },
+    "cap0_kg_season": {
+      "value": 440,
+      "tag": "[A]",
+      "source": "reference prior"
+    },
+    "epsilon0": {
+      "value": 0.2,
+      "tag": "[A]",
+      "source": "reference prior"
+    }
+  }
+}

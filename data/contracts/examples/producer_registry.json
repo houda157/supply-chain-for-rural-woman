@@ -1,0 +1,34 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "producer_registry",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "producer_id",
+    "block_id",
+    "governorate",
+    "delegation",
+    "imada_sector",
+    "lat",
+    "lon",
+    "harvest_zone_id",
+    "is_active",
+    "registered_year",
+    "notes"
+  ],
+  "rows": [
+    {
+      "producer_id": "P0001",
+      "block_id": "BLK_TUN_000001",
+      "governorate": "Beja",
+      "delegation": "Nefza",
+      "imada_sector": "Example sector",
+      "lat": 36.95,
+      "lon": 8.75,
+      "harvest_zone_id": "HZ0001",
+      "is_active": true,
+      "registered_year": 2024,
+      "notes": "PLACEHOLDER source/date"
+    }
+  ]
+}

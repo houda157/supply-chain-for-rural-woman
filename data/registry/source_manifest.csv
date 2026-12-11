@@ -1,0 +1,26 @@
+dataset_id,name,provider,status,format,path_or_url,module,provenance_tag,license,notes
+osm_roads_tn,OpenStreetMap Tunisia extract,OpenStreetMap / Geofabrik,available_local,osm.pbf,C:\Users\HP\Downloads\data\SmartCapex_COMPLETE_DATA_PACK\03_Matrices_et_Donnees_Spatiales\tunisia-260925.osm.pbf,"M1;M4;M5",[K],ODbL 1.0,Snapshot 2025-09-25; build directed graph
+adm2_tn,Tunisia admin level-2 boundaries,geoBoundaries,available_local,geojson,C:\Users\HP\Downloads\data\SmartCapex_COMPLETE_DATA_PACK\03_Matrices_et_Donnees_Spatiales\tunisia_adm2_geoboundaries.geojson,"M1",[K],CC BY 4.0,Provide governorate/delegation hierarchy
+worldpop_total_100m,WorldPop total population 2024 100m,WorldPop,available_local,geotiff,C:\Users\HP\Downloads\data\SmartCapex_COMPLETE_DATA_PACK\03_Matrices_et_Donnees_Spatiales\tun_pop_2024_CN_100m_R2025A_v1.tif,"M1",[K],CC BY 4.0,Total population only; use age-sex file for E1
+worldpop_agesex_f_100m,WorldPop female 15-64 2024 100m,WorldPop,available_local,geotiff,data/raw/worldpop/tun_f_15..60_2024_CN_100m_R2025A_v1.tif,"M1",[K],CC BY 4.0,"Downloaded 10 bands; summed to data/processed/worldpop_female_15_64_100m.tif (national total 4,122,582)"
+copernicus_glo30_dem,Copernicus GLO-30 DEM Tunisia tiles,Copernicus/ESA,available_local,geotiff,C:\Users\HP\Downloads\data\SmartCapex_COMPLETE_DATA_PACK\03_Matrices_et_Donnees_Spatiales\copernicus_glo30_N*.tif,"M1",[K],Copernicus licence,40 tiles covering N30-37 E007-011; slope for E17
+ins_rgph2024,INS 2024 census population by sector/age/sex,INS Tunisia,available_online,pdf;xlsx,https://ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024,"M1",[K],See publisher terms,Validation/calibration of population proxies
+map_tunisia_admin,Tunisia admin divisions + 2024 census population,Map Tunisia (Alaa Taieb),available_online,geojson;csv,https://github.com/Alaa-Taieb/map-tunisia,"M1",[K],ODbL 1.0,"279 delegations; imada level; joins INS codes"
+dgf_forest_area,Forest land area by governorate (ha),DGF via agridata.tn,available_online,xlsx,https://catalog.agridata.tn/dataset/?organization=dgf,"M1",[K],See publisher terms,Official; may supplement E4-E6
+dgf_fires,Forest fire counts/area by governorate,DGF via agridata.tn,available_online,xlsx,https://catalog.agridata.tn/dataset/?organization=dgf,"M1",[K],See publisher terms,Scenario burn share calibration
+fao_ifpon_forest_inventory,National forest/pastoral/olive inventory (IFPON),DGF;FAO,available_online,pdf;geoportal,https://openknowledge.fao.org/items/07d057f4-de9c-4fdc-b77d-8ec4442b7f08,"M1",[K],See publisher terms,Sustainable yield and species area source
+la_poste_tariff,La Poste domestic parcel + EMS tariff,La Poste Tunisienne,available_online,web-table,http://www.poste.tn/nos_tarifs.php?code=3,"M1;M4",[K],Official tariff,2kg=4.300 DT + 0.300 DT/extra kg; EMS international by band
+producer_registry,GDA/CRDA registered producers & active pickers,GDA/CRDA,to_provide,csv,data/contracts/producer_registry.csv,"M1;M2",[T],Restricted,Named schema in DATA_SOURCES_AND_FORMATS.md
+harvest_zone_params,Sustainable yield/rotation/legal access by zone,DGF/REF,to_provide,csv,data/contracts/harvest_zone_params.csv,"M1;M2",[T],Restricted,E4-E6 parameters
+candidate_sites,Verified hub candidate sites + retrofit buildings,Project team,to_provide,csv,data/contracts/candidate_sites.csv,"M1",[T],Project,E17-E18 parameters
+declared_offers,Producer declared product offers by season/week,Producers,to_provide,csv,data/contracts/declared_offers.csv,"M2;M3",[T],Project,Offer pool shared M2/M3
+group_orders,Grouped buyer orders,Project buyers,to_provide,csv,data/contracts/group_orders.csv,"M2",[T],Project,Order quantity/deadline/grade
+buyer_contract_demand,Contracted buyer demand by zone/product/period,Project buyers,to_provide,csv,data/contracts/buyer_contract_demand.csv,"M1;M6",[T],Project,E8 demB
+transport_quotes,Road transport rates and quotes,Transporters,to_provide,csv,data/contracts/transport_quotes.csv,"M1;M4",[T],Project,rho per kg-km by ordered pair
+vehicle_fleet,Own-fleet vehicles and shifts,Project ops,to_provide,csv,data/contracts/vehicle_fleet.csv,"M5",[T],Project,Fixed/fuel/driver/shift
+cost_parameters,Fuel driver capex opex and price parameters,Project team,to_provide,yaml,data/contracts/cost_parameters.yaml,"M1;M5;M6",[T]/[A],Project,Documented defaults only if tagged
+scenario_probabilities,Scenario definitions and probabilities,Project team,to_provide,csv,data/contracts/scenario_probabilities.csv,"M1",[T],Project,sum to 1
+seasonal_profile,Product seasonal supply weights,Field/pilot,to_provide,csv,data/contracts/seasonal_profile.csv,"M1",[T],Project,sum over t = 1 per product
+penetration_profile,Market penetration diffusion parameters,Field/pilot,to_provide,csv,data/contracts/penetration_profile.csv,"M1",[T],Project,E9
+commercial_pricing,Delivery options/commission/discount levels,M6 source + team,to_provide,csv,data/contracts/commercial_pricing.csv,"M6",[T],Project,Populate d(z,p,t,s) and levels
+expiry_inputs,Near-expiry quantity and penalty,Project team,to_provide,csv,data/contracts/expiry_inputs.csv,"M6",[T],Project,E(p,t), psi(p)
