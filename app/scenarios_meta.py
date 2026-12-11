@@ -47,6 +47,20 @@ SCENARIOS = {
         histoire="Les commandes bondissent deux semaines de suite alors que les récoltes restent les mêmes.",
         changement="Demande de base × 1,8 en semaines 2 et 3.",
         regarder="Les commandes refusées faute d'offre, et les prix que M6 choisit en réponse."),
+    "07_dry_year": dict(
+        titre="L'année sèche", semaine=3, preuve="offre",
+        resume="Après une première semaine normale, les récoltes chutent de 40 %. Les commandes, elles, ne baissent pas.",
+        histoire="La sécheresse réduit ce que les productrices peuvent vendre et cueillir en semaines 2 et 3. Les hubs, "
+                 "choisis pour une année normale, restent les mêmes.",
+        changement="Offres des productrices et quotas de cueillette × 0,6 en semaines 2 et 3.",
+        regarder="Les commandes refusées faute d'offre (M2) et la hausse du coût par kg livré."),
+    "08_fairness_weight": dict(
+        titre="L'équité d'abord", semaine=3, preuve="equite",
+        resume="On demande au calcul de mieux partager les ventes entre productrices. Qu'est-ce que cela change vraiment ?",
+        histoire="M2 donne plus de poids à l'équité, et une productrice ne peut plus fournir qu'une part limitée d'une commande groupée.",
+        changement="Poids de l'équité : 3 au lieu de 0,5. Part maximale d'une productrice dans une commande groupée : 40 % au lieu "
+                   "de 60 %. Plafond de l'équité : 100 % au lieu de 50 %.",
+        regarder="Les ventes de chaque productrice, presque inchangées, face au coût de transport."),
 }
 
 

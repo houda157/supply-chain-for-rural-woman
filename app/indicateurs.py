@@ -561,6 +561,15 @@ def revenus_affichage(run, ap: pd.DataFrame) -> dict[str, float | None]:
     return out
 
 
+def kg_deplaces(run, ref) -> tuple[float, float] | None:
+    """Kg vendus par une autre productrice que dans `ref` (par semaine et produit), et total vendu ; None si indisponible."""
+    tab = [F.lire(r, F.AFFECTATIONS_M2) for r in (run, ref)]
+    if not all(_ok(t, "source_type", "source_id", "semaine", "produit_id", "quantite_kg") for t in tab):
+        return None
+    a, b = (t[t["source_type"] == "productrice"].groupby(["semaine", "produit_id", "source_id"])["quantite_kg"].sum() for t in tab)
+    return float(a.sub(b, fill_value=0).clip(lower=0).sum()), float(a.sum())
+
+
 def alpha_par_produit(run) -> pd.DataFrame:
     k = kpi_par_element(run, "M2", "alpha")
     if k.empty:

@@ -102,7 +102,7 @@ stock correction 4c in the final demo only. Missing:
 
 ## 7. UI decision
 
-Team R1 UI (`app/main.py`, Folium map + 6 pages) is now the **default**
+Team UI (`app/serveur.py`, MapLibre map + 7 pages) is now the **default**
 launcher (`scripts/run_dashboard.py`); our canonical dashboard
 (`dashboard/app.py`, Plotly) remains behind `--canonical`. Both read the same
 underlying runs/tables — pick one long-term to avoid maintaining two.

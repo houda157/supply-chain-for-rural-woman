@@ -109,6 +109,17 @@ with gauche:
     if kv == "demande":
         constat(f"Les commandes passent de {G.fr(h['commande'].iloc[0])} à <b>{G.fr(h['commande'].iloc[-1])} kg</b>, les livraisons de "
                 f"{G.fr(h['livre'].iloc[0])} à <b>{G.fr(h['livre'].iloc[-1])} kg</b> : les productrices n'ont pas plus à vendre.")
+    if kv == "offre" and compare:
+        o, o_ref = (F.lire(x, F.OFFRES).groupby("semaine")["kg_declares"].sum() for x in (run, ref))
+        constat(f"En semaine {pire}, les productrices proposent <b>{G.fr(o[pire])} kg</b>, contre {G.fr(o_ref[pire])} kg en semaine normale.")
+        constat(f"M2 refuse <b>{G.fr(h.loc[pire, 'm2'])} kg</b> de commandes faute de produits, contre {G.fr(hr.loc[pire, 'm2'])} kg.")
+    if kv == "equite" and compare:
+        kg = I.kg_deplaces(run, ref)
+        if kg:
+            constat(f"Seulement <b>{G.fr(kg[0])} kg sur {G.fr(kg[1])}</b> changent de productrice : les ventes étaient déjà réparties presque ainsi.")
+        constat(f"Le transport, lui, coûte <b>{G.fr(b['cout'] - br['cout'])} DT</b> de plus au total." if b["cout"] > br["cout"]
+                else "Le transport ne coûte pas plus cher.")
+        constat("À lire avec prudence : l'écart de coût apparaît dans M4 et M5. Le calcul ne permet pas de dire qu'il vient de l'équité.", True)
     if kv == "modes":
         k = I.kpi_lignes(run, "M4", "kg_par_mode")
         tot = k["valeur"].sum()
@@ -127,12 +138,15 @@ with droite:
     elif kv == "promesse":
         st.markdown("**Commandes vraiment livrées, et commandes acceptées par M2**")
         G.montrer(G.courbes({"Vraiment livré": h["service"], "Accepté par M2": h["accepte"]}, "", pct=True), 290)
-    elif kv == "demande":
+    elif kv in ("demande", "offre"):
         st.markdown("**Kg livrés et kg commandés**")
         G.montrer(G.courbes({"Livré": h["livre"], "Commandé": h["commande"]}, "kg"), 290)
     elif kv == "modes":
         st.markdown("**Kg transportés par mode**")
         G.montrer(G.modes(I.kpi_par_element(run, "M4", "kg_par_mode")), 210)
+    elif kv == "equite" and compare:
+        st.markdown("**Coût réel des livraisons (DT)**")
+        G.montrer(G.courbes({"Ce scénario": h["cout"], "Semaine normale": hr["cout"]}, "DT"), 290)
     else:
         st.markdown("**Part des commandes livrées**")
         G.montrer(G.courbes({"Ce scénario": h["service"], **({"Semaine normale": hr["service"]} if compare else {})}, "", pct=True), 290)
