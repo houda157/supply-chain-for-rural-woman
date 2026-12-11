@@ -107,6 +107,7 @@ def _fixture(tmp_path) -> DataConfig:
         "cons_p": {"P1": 2.0}, "zeta_s": {"S0": 1.0, "S1": 1.0},
         "scenario_supply_factor": {"S0": 1.0, "S1": 0.8}, "year": 2026,
         "d_max_post_km": 30.0, "post_weight_kg": 2.0, "post_products": ["P1"],
+        "post_penalty_tnd_per_kg": 0.5,
         "trip_payload_kg": 500.0, "trip_load_factor": 0.8,
         "L_max_km": 100.0, "knn": 2,
         "g_max_percent": 30.0, "d_flood_m": 100.0, "forbidden_land_cover": [],

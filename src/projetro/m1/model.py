@@ -224,14 +224,74 @@ def _recompute_scenario_cost(inp: M1Inputs, vd: dict, s: str) -> float:
     return total
 
 
+def objective_from_solution(inp: M1Inputs, sol: dict) -> dict:
+    """Recompute Fix + sum_s prob_s R_s strictly from the reported M1 outputs.
+
+    This mirrors maths reference §3.4 term by term, independently of the
+    internal Gurobi expressions, so it is a real check that the optimizer solved
+    the documented model.
+    """
+    open_pairs = {(h["hub_id"], h.get("build_option")) for h in sol["hubs_open"]}
+    open_hubs = {h for h, _m in open_pairs}
+    fix = sum(inp.f[h, m] for (h, m) in inp.sites if (h, m) in open_pairs)
+
+    block_a = {(r["scenario_id"], r["block_id"]): r["hub_id"]
+               for r in sol["block_assignment"]}
+    zone_a = {(r["scenario_id"], r["zone_id"]): r["hub_id"]
+              for r in sol["zone_assignment"]}
+    flows = {(r["scenario_id"], r["hub_id"], r["product_id"], r["m1_period_id"]): r
+             for r in sol["flows"]}
+
+    comps = {}
+    for s in inp.scenarios:
+        c_col = c_post = c_unsup = c_del = c_hold = c_unmet = 0.0
+        for b in inp.blocks:
+            a = block_a.get((s, b), "UNSERVED")
+            st = inp.S_tot.get((s, b), 0.0)
+            if a == "POST":
+                c_post += inp.post_cost.get((s, b), 0.0) * st
+            elif a == "UNSERVED":
+                c_unsup += inp.psi_sup * st
+            else:
+                c_col += (inp.tau_col.get((s, b, a), 0.0) + inp.c_hand) * st
+        for k in inp.zones:
+            a = zone_a.get((s, k), "UNSERVED")
+            dk = sum(inp.dem.get((s, k, p, t), 0.0)
+                     for p in inp.products for t in inp.periods)
+            if a == "UNSERVED":
+                c_unmet += sum(inp.phi_p[p] * inp.dem.get((s, k, p, t), 0.0)
+                               for p in inp.products for t in inp.periods)
+            else:
+                c_del += inp.tau_del.get((s, a, k), 0.0) * dk
+        for h in inp.hubs():
+            for p in inp.products:
+                for t in inp.periods:
+                    f = flows.get((s, h, p, t))
+                    if not f:
+                        continue
+                    c_hold += inp.eta_p[p] * float(f["inventory_kg"])
+                    c_unmet += inp.phi_p[p] * float(f["unmet_kg"])
+        r = c_col + c_post + c_unsup + c_del + c_hold + c_unmet
+        comps[s] = {"collection": c_col, "postal": c_post, "unserved_supply": c_unsup,
+                    "delivery": c_del, "holding": c_hold, "unmet_demand": c_unmet,
+                    "R_s": r}
+    expected = fix + sum(inp.prob[s] * comps[s]["R_s"] for s in inp.scenarios)
+    return {"fix": fix, "components": comps, "expected_total_tnd": expected}
+
+
 def extract_solution(inp: M1Inputs, vd: dict) -> dict:
     y, x, xpost, u, z, zbar = vd["y"], vd["x"], vd["xpost"], vd["u"], vd["z"], vd["zbar"]
     I, q, v = vd["I"], vd["q"], vd["v"]
 
     hubs_open = [{"hub_id": h, "build_option": mm, "open": 1}
                  for (h, mm) in inp.sites if _val(y[h, mm]) > 0.5]
+    hub_caps = [{"hub_id": h, "build_option": mm,
+                 "inbound_kg_per_period": inp.Q_in[h, mm],
+                 "storage_m3": inp.G[h, mm],
+                 "fixed_tnd_per_year": inp.f[h, mm], "capex_tnd": inp.capex[h, mm]}
+                for (h, mm) in inp.sites if _val(y[h, mm]) > 0.5]
 
-    block_assign = []
+    block_assign, post_assign = [], []
     for s in inp.scenarios:
         for b in inp.blocks:
             chosen = "UNSERVED"
@@ -242,6 +302,9 @@ def extract_solution(inp: M1Inputs, vd: dict) -> dict:
             if chosen == "UNSERVED" and (s, b) in xpost and _val(xpost[s, b]) > 0.5:
                 chosen = "POST"
             block_assign.append({"scenario_id": s, "block_id": b, "hub_id": chosen})
+            post_assign.append({"scenario_id": s, "block_id": b,
+                                "post_eligible": bool(inp.post_eligible.get((s, b), False)),
+                                "post_assigned": chosen == "POST"})
 
     zone_assign = []
     for s in inp.scenarios:
@@ -284,8 +347,10 @@ def extract_solution(inp: M1Inputs, vd: dict) -> dict:
 
     return {
         "hubs_open": hubs_open,
+        "hub_capacities": hub_caps,
         "block_assignment": block_assign,
         "zone_assignment": zone_assign,
+        "post_assignment": post_assign,
         "flows": flows,
         "kpis": {
             "supply_coverage": sup_cov,
@@ -300,19 +365,23 @@ def extract_solution(inp: M1Inputs, vd: dict) -> dict:
 
 def solve_m1(inp: M1Inputs, *, variant: str = "expected", cvar_alpha: float = 0.90,
              lambda_risk: float = 0.5, mip_gap: float | None = None,
-             time_limit_s: float | None = None, quiet: bool = False,
-             log_path: str | None = None) -> dict:
+             time_limit_s: float | None = None, threads: int | None = None,
+             quiet: bool = False, log_path: str | None = None) -> dict:
     m, vd = build_m1_model(inp, variant=variant, cvar_alpha=cvar_alpha,
                            lambda_risk=lambda_risk)
     configure_model(m, name="M1", mip_gap=mip_gap, time_limit_s=time_limit_s,
-                    quiet=quiet, log_path=log_path)
+                    threads=threads, quiet=quiet, log_path=log_path)
     report = solve_and_report(m)
     if report["sol_count"] <= 0:
         report["solution"] = None
         return report
     solution = extract_solution(inp, vd)
-    report["solution"] = solution
+    math = objective_from_solution(inp, solution)
+    solution["math_check"] = math
+    solution["cost_components"] = math["components"]
+    solution["expected_total_tnd"] = math["expected_total_tnd"]
     if variant == "expected":
-        check_objective_tolerance(solution["expected_total_tnd"], report["obj"])
+        check_objective_tolerance(math["expected_total_tnd"], report["obj"])
+    report["solution"] = solution
     report["kpis"] = solution["kpis"]
     return report

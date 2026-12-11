@@ -63,6 +63,7 @@ class M1Inputs:
         return [m for h, m in self.sites if h == hub]
 
     def baseline_scenario(self) -> str:
+        # M1 convention (C9): the first scenario in the list is the baseline.
         return self.scenarios[0]
 
     def estimate_model_size(self) -> tuple[int, int]:

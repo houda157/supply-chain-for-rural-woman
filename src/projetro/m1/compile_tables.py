@@ -55,7 +55,7 @@ REQUIRED_DERIVED = {
 REQUIRED_PARAMS = [
     "crf_rate", "crf_years", "opex_fix_tnd_per_year", "site_design",
     "cons_p", "zeta_s", "scenario_supply_factor", "year",
-    "d_max_post_km", "post_weight_kg", "post_products",
+    "d_max_post_km", "post_weight_kg", "post_products", "post_penalty_tnd_per_kg",
     "trip_payload_kg", "trip_load_factor", "L_max_km", "knn",
     "g_max_percent", "d_flood_m", "forbidden_land_cover", "d_road_max_m",
     "min_retrofit_area_m2", "allow_new_build",
@@ -310,18 +310,25 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
 
     tau_col_base = {}
     for (b, h), de in dist_bh.items():
+        if not de[2]:
+            continue
         t = _tau((b, h), de)
         if t is not None:
             tau_col_base[(b, h)] = t
     tau_del_base = {}
     for (z, h), de in dist_zh.items():
+        if not de[2]:
+            continue
         t = _tau((h, z), de)  # delivery quote is (hub -> zone)
         if t is not None:
             tau_del_base[(z, h)] = t
 
     # --- E15 postal --------------------------------------------------------
     post_products = set(params["post_products"])
-    post_cost_kg = pp.e15_cost_per_kg(float(params["post_weight_kg"]))
+    # E15: p_b^post = tariff/wbar, psi_b^post = psi0 + psi1*lead_b
+    post_cost_kg = (pp.e15_cost_per_kg(float(params["post_weight_kg"]))
+                    + float(params["post_penalty_tnd_per_kg"]))
+    psi1 = float(params.get("post_penalty_per_lead_hour", 0.0))
 
     # --- E17/E18 sites -----------------------------------------------------
     sites_df = _contract(cfg, "candidate_sites")
@@ -414,8 +421,9 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
             s = srow["scenario_id"]
             for _, b in blocks.iterrows():
                 if float(b["dist_to_post_km"]) <= float(params["d_max_post_km"]):
+                    lead = float(b.get("post_lead_h", 0.0) or 0.0)
                     post_rows.append({"scenario_id": s, "block_id": b["block_id"],
-                                      "post_cost_tnd_per_kg": post_cost_kg})
+                                      "post_cost_tnd_per_kg": post_cost_kg + psi1 * lead})
 
     if blockers:
         raise CompileBlocked(blockers)

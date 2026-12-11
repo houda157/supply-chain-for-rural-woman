@@ -71,14 +71,43 @@ Key `compile_params.json` keys the team must fill `[T]`:
 `budget`, `h_max`, `v_min`, `d_min_km`, plus thresholds for E17.
 `[A]` priors `eps0=0.20`, `cap0=440`, `d_forest_max_km=7.5` have defaults.
 
+Key `compile_params.json` keys the team must fill `[T]` (continued):
+`post_penalty_tnd_per_kg` (ψ0; optional `post_penalty_per_lead_hour` + per-block
+`post_lead_h` for ψ1·lead), `post_products`, `post_weight_kg`.
+
 ## Run order
 
 ```powershell
-python scripts\compile_m1_tables.py     # E1–E19 → canonical tables (blocks if gaps)
-python scripts\m1_readiness.py          # audit; writes m1_input_readiness.json
-python scripts\run_m1.py --from-data    # builds M1Inputs and solves
-python scripts\run_m1.py --demo         # solver smoke test, no real data needed
+# 1. E10 distances from the national graph (per hub; collection uses the
+#    reversed graph, delivery the forward graph; distance and time each come
+#    from their own shortest-path tree)
+python scripts\build_distance_tables.py
+
+# 2. E1–E19 → canonical tables (blocks if gaps, never invents)
+python scripts\compile_m1_tables.py
+
+# 3. audit + build + solve + write §3.7 outputs
+python scripts\m1_readiness.py
+python scripts\run_m1.py --from-data
+python scripts\run_m1.py --demo          # solver smoke test, no data needed
+
+# or all at once
+python scripts\run_m1_end_to_end.py --from-data --run-dir data\outputs\m1
 ```
+
+## License — the only step left for a real run
+
+```powershell
+grbgetkey <YOUR_KEY>                        # once, activates the academic license
+$env:PROJETRO_GUROBI_RESTRICTED="0"         # this shell: allow real-size models
+python scripts\run_m1_end_to_end.py --from-data --run-dir data\outputs\m1
+```
+
+`setx PROJETRO_GUROBI_RESTRICTED 0` makes it persistent. With data + license in
+place, the one command compiles, builds, solves and writes every §3.7 output.
+The optimizer is checked against the doc: `objective_from_solution` recomputes
+`Fix + Σ prob_s R_s` term by term from the reported output tables and must equal
+Gurobi's objective before results are returned.
 
 ## Honesty rules enforced
 
