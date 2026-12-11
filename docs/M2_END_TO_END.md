@@ -101,3 +101,15 @@ never read as zero.
 `declared_offers.pool` selects the pool. Only `M2`/`shared` offers enter M2.
 `m3_reservations.csv` debits `O^M2` and feeds `Reserve^M3` in M2-4, so one kg is
 never claimed twice.
+
+## Bridge to the vault stack + team-module audit
+
+A second, vault-flavoured M2 (`m2_affectation.py`, weekly integer `semaine`,
+`parametres.csv`, weighted fairness) drives the M1→M6 demo cycle. The two
+stacks are bridged explicitly — no guessed weeks, clients or delays — by
+`src/projetro/common/bridge.py` (`WeekMap`, param mapping with
+`s_max=0.40`/`alpha_max=1.0` canonical defaults, offers/orders/allocations
+converters; hub-stock rows are flagged, never relabelled as producer offers).
+Never mix the canonical pre-debit ledger with the vault sequential ledger in
+one run. Full per-file Gurobi/maths audit and the M2 side-by-side:
+`docs/TEAM_MODULES_AUDIT.md`.
