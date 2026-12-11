@@ -87,8 +87,10 @@ def _grid_stats(cfg: DataConfig, blockers: list[str], stats: dict) -> None:
             f"E1 grid female total {female:.1f} != expected {EXPECTED_NATIONAL_FEMALE:.1f}")
 
 
-def upstream_status(cfg: DataConfig) -> dict:
-    tmpl_p = Path(cfg.contracts_dir) / "data_contracts_template.json"
+def upstream_status(cfg: DataConfig,
+                    contracts_dir: str | Path | None = None) -> dict:
+    contracts = Path(contracts_dir) if contracts_dir else Path(cfg.contracts_dir)
+    tmpl_p = contracts / "data_contracts_template.json"
     if not tmpl_p.exists():
         return {}
     tmpl = json.loads(tmpl_p.read_text(encoding="utf-8"))
@@ -96,8 +98,8 @@ def upstream_status(cfg: DataConfig) -> dict:
     for name, ds in tmpl.get("datasets", {}).items():
         if not ds.get("required"):
             continue
-        real = Path(cfg.contracts_dir) / f"{name}.csv"
-        ex = Path(cfg.contracts_dir) / "examples" / f"{name}.json"
+        real = contracts / f"{name}.csv"
+        ex = contracts / "examples" / f"{name}.json"
         if real.exists():
             out[name] = "real_csv"
         elif ex.exists():
@@ -111,13 +113,14 @@ def upstream_status(cfg: DataConfig) -> dict:
     return out
 
 
-def audit(cfg: DataConfig) -> Readiness:
+def audit(cfg: DataConfig, *, m1_root: str | Path | None = None,
+          contracts_dir: str | Path | None = None) -> Readiness:
     blockers: list[str] = []
     warnings: list[str] = []
     stats: dict = {}
     _grid_stats(cfg, blockers, stats)
 
-    root = m1_dir(cfg)
+    root = Path(m1_root) if m1_root else m1_dir(cfg)
     for key, spec in CANONICAL.items():
         p = root / spec["file"]
         if not p.exists():
@@ -141,7 +144,7 @@ def audit(cfg: DataConfig) -> Readiness:
         except Exception as exc:  # noqa: BLE001
             blockers.append(f"params.json unreadable: {exc}")
 
-    upstream = upstream_status(cfg)
+    upstream = upstream_status(cfg, contracts_dir)
     for name, status in upstream.items():
         if status != "real_csv":
             warnings.append(f"upstream {name}: {status} (blocks a real build unless its "
@@ -179,8 +182,9 @@ def _normalize_hub_available(raw) -> dict[tuple[str, str], bool]:
     raise ValueError("hub_available must be a dict or list")
 
 
-def load_params(cfg: DataConfig) -> dict:
-    p = m1_dir(cfg) / PARAM_FILE
+def load_params(cfg: DataConfig, *, m1_root: str | Path | None = None) -> dict:
+    root = Path(m1_root) if m1_root else m1_dir(cfg)
+    p = root / PARAM_FILE
     params = json.loads(p.read_text(encoding="utf-8"))
     params["hub_available"] = _normalize_hub_available(params["hub_available"])
     params.setdefault("d_min_km", 0.0)
@@ -189,13 +193,14 @@ def load_params(cfg: DataConfig) -> dict:
     return params
 
 
-def build_from_data(cfg: DataConfig) -> M1Inputs:
-    r = audit(cfg)
+def build_from_data(cfg: DataConfig, *, m1_root: str | Path | None = None,
+                    contracts_dir: str | Path | None = None) -> M1Inputs:
+    r = audit(cfg, m1_root=m1_root, contracts_dir=contracts_dir)
     if not r.ready:
         raise MissingDataError(
             "M1 inputs not ready; no numbers invented. Blockers:\n  - "
             + "\n  - ".join(r.blockers))
-    root = m1_dir(cfg)
+    root = Path(m1_root) if m1_root else m1_dir(cfg)
     frames = {k: pd.read_csv(root / spec["file"]) for k, spec in CANONICAL.items()
               if spec["file"] and (root / spec["file"]).exists()}
     inp = build_inputs_from_frames(
@@ -203,7 +208,7 @@ def build_from_data(cfg: DataConfig) -> M1Inputs:
         tau_col_df=frames["tau_col"], tau_del_df=frames["tau_del"],
         allowed_b_df=frames["allowed_b"], allowed_k_df=frames["allowed_k"],
         sites_df=frames["sites"], post_df=frames.get("post"),
-        params=load_params(cfg),
+        params=load_params(cfg, m1_root=m1_root),
     )
     inp.validate()
     inp.meta.setdefault("kind", "real_from_data")

@@ -79,6 +79,7 @@ class CompileResult:
     params: dict
     warnings: list[str] = field(default_factory=list)
     stats: dict = field(default_factory=dict)
+    meta: dict = field(default_factory=dict)
 
     def params_json(self) -> dict:
         hc = self.params["hub_available"]
@@ -98,7 +99,8 @@ class CompileResult:
                                          encoding="utf-8")
         written["params"] = str(out / "params.json")
         (out / "compile_report.json").write_text(
-            json.dumps({"stats": self.stats, "warnings": self.warnings}, indent=2),
+            json.dumps({"meta": self.meta, "stats": self.stats, "warnings": self.warnings},
+                       indent=2),
             encoding="utf-8")
         written["report"] = str(out / "compile_report.json")
         return written
@@ -117,9 +119,11 @@ def _empty_cells(df: pd.DataFrame, cols: list[str]) -> list[str]:
     return [c for c in cols if c in df.columns and df[c].isna().any()]
 
 
-def compile_blockers(cfg: DataConfig) -> list[str]:
+def compile_blockers(cfg: DataConfig, *, m1_root: str | Path | None = None,
+                     contracts_dir: str | Path | None = None) -> list[str]:
     blockers: list[str] = []
-    root = m1_dir(cfg)
+    root = Path(m1_root) if m1_root else m1_dir(cfg)
+    contracts = Path(contracts_dir) if contracts_dir else Path(cfg.contracts_dir)
     for fn, cols in REQUIRED_DERIVED.items():
         p = root / fn
         if not p.exists():
@@ -144,14 +148,15 @@ def compile_blockers(cfg: DataConfig) -> list[str]:
         if miss:
             blockers.append(f"compile_params.json missing keys {miss}")
     for name in REQUIRED_CONTRACTS:
-        real = Path(cfg.contracts_dir) / f"{name}.csv"
+        real = contracts / f"{name}.csv"
         if not real.exists():
             blockers.append(f"contract {name}: {real} absent (placeholder or missing)")
     return blockers
 
 
-def _contract(cfg: DataConfig, name: str) -> pd.DataFrame:
-    p = Path(cfg.contracts_dir) / f"{name}.csv"
+def _contract(cfg: DataConfig, name: str,
+              contracts_dir: str | Path | None = None) -> pd.DataFrame:
+    p = Path(contracts_dir or cfg.contracts_dir) / f"{name}.csv"
     if not p.exists():
         raise CompileBlocked([f"contract {name}: {p} absent (placeholder or missing)"])
     return pd.read_csv(p)
@@ -161,12 +166,21 @@ def _bool(s) -> bool:
     return str(s).strip().lower() in {"true", "1", "yes", "y", "t"}
 
 
-def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> CompileResult:
-    blockers = compile_blockers(cfg)
+def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None,
+                      m1_root: str | Path | None = None,
+                      contracts_dir: str | Path | None = None,
+                      label: str = "real_compiled",
+                      meta_extra: dict | None = None) -> CompileResult:
+    blockers = compile_blockers(cfg, m1_root=m1_root, contracts_dir=contracts_dir)
     if blockers:
         raise CompileBlocked(blockers)
 
-    root = m1_dir(cfg)
+    root = Path(m1_root) if m1_root else m1_dir(cfg)
+    contracts = Path(contracts_dir) if contracts_dir else Path(cfg.contracts_dir)
+
+    def contract(name: str) -> pd.DataFrame:
+        return _contract(cfg, name, contracts)
+
     params = {**PARAM_DEFAULTS, **json.loads((root / "compile_params.json")
                                              .read_text(encoding="utf-8"))}
     warn: list[str] = []
@@ -178,7 +192,10 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
     n0 = len(grid)
     blocks = grid.merge(ctx, on="block_id", how="inner")
     if len(blocks) < n0:
-        warn.append(f"{n0 - len(blocks)} grid cells dropped: no block_context row")
+        if label == "public_proxy":
+            warn.append(f"public proxy scope: {len(blocks)}/{n0} grid cells (by design)")
+        else:
+            warn.append(f"{n0 - len(blocks)} grid cells dropped: no block_context row")
 
     bdist = pd.read_csv(root / "block_hub_distances.csv")
     bdist["road_available"] = bdist["road_available"].map(_bool)
@@ -192,7 +209,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
         eps0=float(params["eps0"]), d_forest_max_km=float(params["d_forest_max_km"]))
 
     # --- E2 capacity + registry -------------------------------------------
-    reg = _contract(cfg, "producer_registry")
+    reg = contract("producer_registry")
     reg = reg[reg["is_active"].map(_bool)]
     active = reg.groupby("block_id")["producer_id"].nunique()
     cap_b = pp.e2_block_cap([], cap0=float(params["cap0"]))
@@ -201,8 +218,8 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
     blocks["M_pot"] = blocks["block_id"].map(lambda b: e1[b]["M_pot"])
 
     # --- E5/E6 quota, E4 forecast, E7 seasonal ----------------------------
-    hz = _contract(cfg, "harvest_zone_params")
-    sea = _contract(cfg, "seasonal_profile")
+    hz = contract("harvest_zone_params")
+    sea = contract("seasonal_profile")
     periods = sorted(sea["m1_period_id"].unique())
     products = sorted(set(hz["product_id"]) | set(sea["product_id"]))
     sea_map = {(r["product_id"], r["m1_period_id"]): float(r["season_weight"])
@@ -219,7 +236,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
         if tot > 0:
             mix[z] = {p: float(v) / tot for (zz, p), v in grp.items() if zz == z}
 
-    scen = _contract(cfg, "scenario_probabilities")
+    scen = contract("scenario_probabilities")
     if abs(float(scen["prob_s"].sum()) - 1.0) > 1e-6:
         blockers.append(f"scenario probabilities sum to {scen['prob_s'].sum()}, must be 1")
 
@@ -262,7 +279,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
     # --- E8 demand ---------------------------------------------------------
     zpop = pd.read_csv(root / "zone_population.csv")
     pop_k = dict(zip(zpop["zone_id"], zpop["population"]))
-    pen = _contract(cfg, "penetration_profile")
+    pen = contract("penetration_profile")
     pen["year"] = pen["year"].astype(int)
     year = int(params["year"])
     pen_k = {}
@@ -274,7 +291,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
     if missing:
         blockers.append(f"zone_population/penetration missing zones: {missing[:8]}")
 
-    demB = _contract(cfg, "buyer_contract_demand")
+    demB = contract("buyer_contract_demand")
     demB_map = {(r["zone_id"], r["product_id"], r["m1_period_id"]): float(r["contract_demand_kg"])
                 for _, r in demB.iterrows()}
     cons_p = {p: float(v) for p, v in params["cons_p"].items()}
@@ -297,7 +314,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
                                      "m1_period_id": t, "demand_kg": d})
 
     # --- E11/E12/E14 road cost from quotes --------------------------------
-    quotes = _contract(cfg, "transport_quotes")
+    quotes = contract("transport_quotes")
     payload = float(params["trip_payload_kg"])
     lf = float(params["trip_load_factor"])
     if payload <= 0 or not 0 < lf <= 1:
@@ -315,9 +332,10 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
             float(r["road_cost_rate_tnd_per_kg_km"]), float(r["fixed_trip_cost_tnd"]))
 
     def _tau(quote_key: tuple[str, str], dist_entry: tuple[float, float, bool]) -> float | None:
-        if quote_key not in qmap:
+        quote = qmap.get(quote_key, qmap.get(("*", "*")))
+        if quote is None:
             return None
-        rate, fixed = qmap[quote_key]
+        rate, fixed = quote
         return rate * dist_entry[0] + fixed / (payload * lf)
 
     tau_col_base = {}
@@ -343,7 +361,7 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
     psi1 = float(params.get("post_penalty_per_lead_hour", 0.0))
 
     # --- E17/E18 sites -----------------------------------------------------
-    sites_df = _contract(cfg, "candidate_sites")
+    sites_df = contract("candidate_sites")
     crf = pp.e18_crf(float(params["crf_rate"]), int(params["crf_years"]))
     missing_opts = [o for o in sites_df["build_option"].unique()
                     if o not in params["site_design"] or o not in params["opex_fix_tnd_per_year"]]
@@ -473,8 +491,8 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
         "budget": float(params["budget"]), "h_max": int(params["h_max"]),
         "v_min": float(params["v_min"]), "d_min_km": float(params["d_min_km"]),
         "allow_new_build": bool(params["allow_new_build"]),
-        "meta": {"kind": "real_compiled", "year": year,
-                 "generated_from": "E1-E19 compiler"},
+        "meta": {"kind": label, "official": label == "real_compiled", "year": year,
+                 "generated_from": "E1-E19 compiler", **(meta_extra or {})},
     }
     stats = {"n_blocks": int(len(blocks)), "n_sites": len(site_rows),
              "n_scenarios": len(scen), "n_periods": len(periods),
@@ -482,7 +500,8 @@ def compile_m1_tables(cfg: DataConfig, *, out_dir: str | Path | None = None) -> 
              "dem_rows": len(tables["dem"]), "n_arcs_block": len(tables["allowed_b"]),
              "n_arcs_zone": len(tables["allowed_k"]),
              "national_female": float(grid["female_15_64"].sum())}
-    result = CompileResult(tables=tables, params=out_params, warnings=warn, stats=stats)
+    result = CompileResult(tables=tables, params=out_params, warnings=warn, stats=stats,
+                           meta=out_params["meta"])
     if out_dir is not None:
         result.write(out_dir)
     return result

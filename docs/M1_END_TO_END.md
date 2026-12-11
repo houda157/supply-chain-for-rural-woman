@@ -151,6 +151,31 @@ harvest parameters, seasonal/scenario/penetration priors, buyer demand,
 transport quotes, cost parameters. These stay listed blockers; no synthetic
 value is ever substituted in the real path.
 
+## Public-proxy pilot (official: false) — when the real `[T]` tables are not yet available
+
+`scripts/run_m1_public_proxy.py` builds a **separate** proxy under
+`data/public_proxy/` so it can be re-pointed to real sources later:
+
+- candidate hubs: representative points of OSM `landuse=industrial` polygons
+  (ODbL) — not the `[T]` inventory
+- `[A]` documented cost/season/penetration/site-design priors
+- real WorldPop/ADM2 block population and real OSM forest/post distances
+
+```powershell
+# pilot solve — works under the restricted academic license
+python scripts\run_m1_public_proxy.py --scope pilot
+
+# national canonical tables only — cannot be solved without a full license
+python scripts\run_m1_public_proxy.py --scope national --compile-only
+```
+
+Pilot result: **OPTIMAL 102,673 TND**, 1 hub open, 100 % supply/demand
+coverage. National tables compile; solving them needs the full Gurobi license.
+Every output carries `official: false` (`proxy_run.json`, `m1_report.json`,
+`meta.kind` in `params.json`), and `proxy_manifest.json` lists every `[A]`
+assumption. Replace `data/contracts` with the real tables later and run
+`scripts\run_m1_end_to_end.py --from-data`.
+
 ## License + real `[T]` tables — the only steps left
 
 ```powershell

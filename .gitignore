@@ -9,6 +9,7 @@ venv/
 # Generated / large data (never commit binaries)
 data/raw/
 data/processed/
+data/public_proxy/
 data/outputs/
 runs/
 *.osm.pbf
