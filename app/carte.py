@@ -88,9 +88,15 @@ def couche_sites(run) -> folium.FeatureGroup:
                        ("  stockage / traitement",
                         f"{I.fmt(getattr(o, 'capacite_stockage_kg', None), dec=0)} kg / "
                         f"{I.fmt(getattr(o, 'capacite_traitement_kg_semaine', None), dec=0)} kg/sem.")]
-        folium.CircleMarker(s["xy"], radius=9, color=I.ARDOISE, weight=2, fill=True, fill_color="#ffffff",
-                            fill_opacity=0.01, tooltip=f"{s['hub_id']} · {s['nom']} · candidat non retenu",
+        folium.CircleMarker(s["xy"], radius=13, color=I.ARDOISE, weight=2.5, fill=True, fill_color="#cbd5e1",
+                            fill_opacity=0.35, tooltip=f"{s['hub_id']} · {s['nom']} · candidat non retenu",
                             popup=_popup(f"{s['hub_id']} · {s['nom']} (non retenu)", lignes, 320)).add_to(fg)
+        folium.Marker(s["xy"], tooltip=f"{s['hub_id']} · {s['nom']} · candidat non retenu",
+                      icon=folium.DivIcon(
+                          html=f"<div style='font:600 11px sans-serif;color:{I.ARDOISE};background:#ffffffe6;"
+                               f"border:1px solid #94a3b8;border-radius:3px;padding:0 3px;white-space:nowrap'>"
+                               f"{_e(s['hub_id'])}</div>",
+                          icon_size=(44, 16), icon_anchor=(-10, 22))).add_to(fg)
         fg.nb_objets += 1
     return fg
 

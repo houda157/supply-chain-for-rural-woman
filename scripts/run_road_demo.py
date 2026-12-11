@@ -33,6 +33,64 @@ def _load_cycle():
     return mod
 
 
+EXTRA_HUBS = {  # more candidate sites on the map (NW towns inside pilot_nw bbox)
+    "H06": ("Tabarka", 36.954, 8.758, 10),
+    "H07": ("Fernana", 36.651, 8.648, 180),
+    "H08": ("Bousalem", 36.614, 8.977, 120),
+}
+
+
+def add_extra_candidate_sites(d: Path) -> None:
+    """Append candidate-only hubs (points + sites + haversine matrix rows).
+
+    Existing producers/clients keep their fixture matrix rows; pairs involving
+    a new hub get town-to-point haversine rows (climb 0: no elevation data).
+    M1 remains free to not open them — they exist so the map shows every
+    candidate the optimiser could have chosen.
+    """
+    import data_gen
+
+    pts = pd.read_csv(d / "points.csv")
+    have = set(pts["point_id"].astype(str))
+    new_rows = [[hid, "hub", "", nom, la, lo, "", "", 480, 1080, 0, "1;2;3;4;5;6"]
+                for hid, (nom, la, lo, _alt) in EXTRA_HUBS.items() if hid not in have]
+    if new_rows:
+        pts = pd.concat([pts, pd.DataFrame(new_rows, columns=pts.columns)], ignore_index=True)
+        pts.to_csv(d / "points.csv", index=False)
+
+    sites = pd.read_csv(d / "sites_hubs.csv")
+    have_hubs = set(sites["hub_id"].astype(str))
+    srows = []
+    for hid in EXTRA_HUBS:
+        if hid in have_hubs:
+            continue
+        for opt, capex, opex, stock, trait in (("retrofit", 35000, 3000, 3500, 400),
+                                               ("neuf_petit", 85000, 4500, 5000, 650)):
+            srows.append([hid, opt, round(capex * 0.35), round(opex * 0.35), stock, trait,
+                          1, 1, 1, 20, 8.0, 0, 800, 0, 0, 200, 1])
+    if srows:
+        pd.concat([sites, pd.DataFrame(srows, columns=sites.columns)],
+                  ignore_index=True).to_csv(d / "sites_hubs.csv", index=False)
+
+    mat = pd.read_csv(d / "matrices.csv")
+    have_pairs = {(str(a), str(b), str(c)) for a, b, c in
+                  zip(mat["from_id"], mat["to_id"], mat["type_vehicule"])}
+    coords = {str(r.point_id): (float(r.lat), float(r.lon)) for r in pts.itertuples(index=False)}
+    mrows = []
+    for hid, (_nom, _la, _lo, _alt) in EXTRA_HUBS.items():
+        for other, cb in coords.items():
+            if other == hid:
+                continue
+            for a, b in ((hid, other), (other, hid)):
+                km = data_gen._km(coords[a], coords[b])
+                for vt, speed in (("camionnette", 55 if km > 25 else 40), ("4x4", 32)):
+                    if (a, b, vt) not in have_pairs:
+                        mrows.append([a, b, vt, round(km, 3), round(km / speed * 60, 1), 0.0, 0.0, 1])
+    if mrows:
+        pd.concat([mat, pd.DataFrame(mrows, columns=mat.columns)],
+                  ignore_index=True).to_csv(d / "matrices.csv", index=False)
+
+
 def install_real_roads(d: Path, graph: str | Path, rcyc) -> dict:
     """Export the road layer for d/points.csv and merge matrices into d."""
     from projetro.preprocessing.vault_road_export import export_road_layer
@@ -67,6 +125,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", default=str(ROOT / "data" / "processed" / "tiles" / "pilot_nw.graphml"))
     ap.add_argument("--weeks", type=int, default=3)
     ap.add_argument("--max-snap-m", type=float, default=5000.0)
+    ap.add_argument("--extra-hubs", action="store_true",
+                    help="also add candidate-only hubs H06-H08 (Tabarka/Fernana/Bousalem); "
+                         "experimental: currently makes vault M1 infeasible via its "
+                         "candidate shortlist, off by default")
     a = ap.parse_args(argv)
 
     d = Path(a.data_dir)
@@ -84,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     from src.m6_tarification import run_M6
 
     data_gen.build_rich(d)
+    if a.extra_hubs:
+        add_extra_candidate_sites(d)
     road_report = install_real_roads(d, a.graph, rcyc)
     print(f"road layer: snapped {len(road_report['snapped'])}/{road_report['points']} points, "
           f"unsnapped={road_report['unsnapped']}, "

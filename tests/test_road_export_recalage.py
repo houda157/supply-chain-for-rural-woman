@@ -1,4 +1,6 @@
 """Small hand-checkable cases for the R2 road export and R3 recalibration."""
+from pathlib import Path
+
 import networkx as nx
 import pandas as pd
 import pytest
@@ -77,3 +79,27 @@ def test_recalage_only_out_of_band_hubs(tmp_path):
     assert (dest / "recalage_M1.csv").exists()
     with pytest.raises(FileExistsError):
         archive_scenario(d, tmp_path / "arch", "dry_year")
+
+
+def test_extra_candidate_sites_added(tmp_path):
+    import importlib.util
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "run_road_demo", root / "scripts" / "run_road_demo.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.path.insert(0, str(root / "scenarios"))
+    import data_gen
+
+    d = tmp_path / "d"
+    d.mkdir()
+    data_gen.build_rich(d)
+    mod.add_extra_candidate_sites(d)
+    pts = pd.read_csv(d / "points.csv")
+    sites = pd.read_csv(d / "sites_hubs.csv")
+    mat = pd.read_csv(d / "matrices.csv")
+    assert {"H06", "H07", "H08"} <= set(pts["point_id"].astype(str))
+    assert {"H06", "H07", "H08"} <= set(sites["hub_id"].astype(str))
+    assert ((mat["from_id"] == "H06") & (mat["type_vehicule"] == "camionnette")).sum() >= 30
