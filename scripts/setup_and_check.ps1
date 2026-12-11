@@ -97,7 +97,7 @@ else {
 
 Write-Host "`n== 4. Fast checks ==" -ForegroundColor Cyan
 if ($InstallDeps) {
-    Check "pip install -r requirements.txt (UI deps incl. folium)" {
+    Check "pip install -r requirements.txt (UI deps)" {
         python -m pip install -r requirements.txt
         if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
     }

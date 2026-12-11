@@ -1,4 +1,4 @@
-"""Default UI is the team's R1 multipage app; canonical dashboard behind a flag."""
+"""Default UI is the team's multipage app (app/serveur.py); canonical dashboard behind a flag."""
 import importlib.util
 from pathlib import Path
 
@@ -12,10 +12,10 @@ def _load():
     return mod
 
 
-def test_default_ui_is_r1_app():
+def test_default_ui_is_multipage_app():
     mod = _load()
     default = mod.app_path()
-    assert default.name == "main.py" and default.parent.name == "app"
+    assert default.name == "serveur.py" and default.parent.name == "app"
     assert default.exists()
 
 
