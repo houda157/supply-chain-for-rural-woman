@@ -43,7 +43,25 @@
     "per_tile_rasters": "data/processed/tiles/<tile>.slope_pct.tif",
     "example_p50_p90": {"tile_0_0": [11.9, 32.8], "tile_2_3": [0.0, 2.7]}
   },
+  "adaptive_e1_grid": {
+    "geojson": "data/processed/grid/adaptive_grid.geojson",
+    "csv": "data/processed/grid/adaptive_grid.csv",
+    "summary": "data/processed/grid/adaptive_grid_summary.json",
+    "n_cells": 23068,
+    "total_female_15_64": 4122582.01,
+    "target_women_per_cell": 500,
+    "cell_width_m_range": [278, 10019],
+    "n_distinct_widths": 10,
+    "n_empty_cells": 2255,
+    "method": "pixel-space quadtree over a summed-area table (exact partition)"
+  },
   "data_contracts_template": "data/contracts/data_contracts_template.json",
+  "placeholder_contracts": {
+    "dir": "data/contracts/examples/",
+    "files": 14,
+    "policy": "every file has is_placeholder=true; loaders MUST refuse unless allow_placeholder=True",
+    "real_contract_example": "data/contracts/postal_tariff.json ([K], real La Poste tariff)"
+  },
   "pilot_road_graph": {
     "path": "data/processed/tiles/pilot_nw.graphml",
     "bbox": [8.4, 36.2, 9.2, 37.0],
