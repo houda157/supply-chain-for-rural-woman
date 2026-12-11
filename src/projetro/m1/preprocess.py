@@ -128,10 +128,11 @@ def e7_block_total(sup_bpt: dict[tuple[str, str, str], float]) -> dict[str, floa
 
 # --- E8-E9: demand and penetration propagation ------------------------------
 def e8_demand(zeta_s: float, pop_k: float, pen_k: float, cons_p: float,
-              sd_kt: dict[str, float], demB_kpt: float) -> float:
+              sd_kt: dict[str, float], demB_kpt: float, *, t: str) -> float:
+    """SD_{k,t}: period shares for product p (sum to 1). Base demand + committed."""
     if abs(sum(sd_kt.values()) - 1.0) > 1e-6:
-        raise ValueError("sd_k,t must sum to 1 per zone")
-    base = zeta_s * pop_k * pen_k * cons_p * sd_kt.get("t", 0.0)
+        raise ValueError("sd_k,t must sum to 1 per product")
+    base = zeta_s * pop_k * pen_k * cons_p * sd_kt.get(t, 0.0)
     return base + float(demB_kpt)
 
 
