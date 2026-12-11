@@ -4,7 +4,7 @@ from _ui import edit_csv
 
 
 def mutate(d, stage, t):
-    if stage == "week":
+    if stage == "week" and t == 1:  # hubs.csv stays changed: once is enough
         def f(df):
             df["capacite_traitement_kg_semaine"] = (df["capacite_traitement_kg_semaine"].astype(float) * 0.6).round(0).astype(int)
             return df
