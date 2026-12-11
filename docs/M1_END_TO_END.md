@@ -173,8 +173,55 @@ Pilot result: **OPTIMAL 102,673 TND**, 1 hub open, 100 % supply/demand
 coverage. National tables compile; solving them needs the full Gurobi license.
 Every output carries `official: false` (`proxy_run.json`, `m1_report.json`,
 `meta.kind` in `params.json`), and `proxy_manifest.json` lists every `[A]`
-assumption. Replace `data/contracts` with the real tables later and run
+assumption.
+
+## Sounder demo (3 scenarios × 2 periods)
+
+```powershell
+python scripts\run_phase1.py --stage all --label public_proxy --scope pilot ^
+    --max-blocks 80 --max-sites 6 --scenarios 3 --periods 2 ^
+    --out-root data/phase1_sound --m1-run-dir data\outputs\phase1_sound ^
+    --m2-run-dir data\outputs\m2_sound --m2-mode lexicographic
+```
+
+Result: **OPTIMAL 103,102 TND** (80 blocks, 6 hubs, 3 scenarios × 2 periods),
+readiness green, M1 solved. Scenarios base/dry/good (prob 0.5/0.3/0.2, supply
+factor 1.0/0.6/1.3) produce different `R_s` per scenario — the model is actually
+optimizing, not returning a constant. M2 is deferred with a clear blocker list
+until real `[T]` contracts exist. All outputs are `official: false` and live
+under `data/phase1_sound/` + `data/outputs/phase1_sound/`.
+
+Replace `data/contracts` with the real tables later and run
 `scripts\run_m1_end_to_end.py --from-data`.
+
+## Unified Phase-1 workflow
+
+`scripts/run_phase1.py` runs the whole chain in one command and keeps
+demo/proxy separate from real data:
+
+```powershell
+# sounder demo — works under the restricted academic license
+python scripts\run_phase1.py --stage all --label public_proxy --scope pilot ^
+    --max-blocks 80 --max-sites 6 --scenarios 3 --periods 2 ^
+    --out-root data/phase1_sound --m1-run-dir data\outputs\phase1_sound ^
+    --m2-run-dir data\outputs\m2_sound --m2-mode lexicographic
+
+# real data — needs full license + real [T] contracts in data/contracts
+setx PROJETRO_GUROBI_RESTRICTED 0
+python scripts\run_phase1.py --stage all --from-data ^
+    --run-dir data\outputs\m1 --m2-run-dir data\outputs\m2
+```
+
+Stages: `hubs`, `compile`, `readiness`, `build`, `solve`, `m2` (any subset via
+`--stage`). The proxy path labels every output `official: false` /
+`kind: public_proxy` and writes its own manifest; the real path compiles into
+`data/processed/m1/` and solves with the full license.
+
+M2 needs real contracts (`producer_registry`, `declared_offers`,
+`group_orders`) plus `data/processed/m2/m2_params.json` and reads M1 outputs
+(`hubs_open`, `supply_forecast`, `transport_estimates`,
+`producer_attachment`/`block_assignment`). With placeholder contracts it is
+listed as a blocker, never silently skipped.
 
 ## License + real `[T]` tables — the only steps left
 
