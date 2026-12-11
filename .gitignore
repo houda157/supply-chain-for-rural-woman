@@ -7,3 +7,6 @@ __pycache__/
 .vscode/
 *.lic
 gurobi.lic
+scenarios_m5/
+results_m5/
+gurobi.log
