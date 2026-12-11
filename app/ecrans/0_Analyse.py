@@ -37,6 +37,8 @@ with g:
     st.markdown(f"<p class='chapeau' style='margin-top:.2rem'>{html.escape(inf['histoire'])}</p>", unsafe_allow_html=True)
     st.markdown(f"**Ce qui change.** {inf['changement']}")
     st.markdown(f"**À regarder.** {inf['regarder']}")
+    if inf.get("alerte"):
+        st.warning(inf["alerte"])
     if st.button("Ouvrir sur la carte", icon=":material/map:"):
         st.switch_page("ecrans/1_Carte.py")
 with d:
@@ -120,6 +122,16 @@ with gauche:
         constat(f"Le transport, lui, coûte <b>{G.fr(b['cout'] - br['cout'])} DT</b> de plus au total." if b["cout"] > br["cout"]
                 else "Le transport ne coûte pas plus cher.")
         constat("À lire avec prudence : l'écart de coût apparaît dans M4 et M5. Le calcul ne permet pas de dire qu'il vient de l'équité.", True)
+    if kv == "region":
+        noms_p = I.noms_points(run)
+        constat(f"M1 ouvre ses hubs à <b>{html.escape(', '.join(noms_p.get(x, x) for x in F.lire(run, F.HUBS)['hub_id']))}</b>.")
+        k1, k2 = (I.kpi_valeur(x, "M1", "km_moyen_productrice_hub") for x in (run, ref or run))
+        if compare and k1 and k2:
+            constat(f"Une productrice est en moyenne à <b>{G.fr(k1, 1)} km</b> de son hub, contre {G.fr(k2, 1)} km dans le Nord-Ouest.")
+        n4 = F.lire(run, F.NON_SERVIS_M4)
+        kg = n4.loc[n4["raison"] == "collecte_impossible", "kg_non_servis"].sum()
+        if kg > 0:
+            constat(f"<b>{G.fr(kg)} kg</b> ne partent pas car les camions n'ont pas pu passer chez la productrice à temps.")
     if kv == "modes":
         k = I.kpi_lignes(run, "M4", "kg_par_mode")
         tot = k["valeur"].sum()

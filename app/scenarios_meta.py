@@ -33,7 +33,7 @@ SCENARIOS = {
         resume="Tri et emballage ralentis : les hubs ne traitent plus que 60 % du volume prévu.",
         histoire="M2 et M3 ignorent le ralentissement et continuent d'accepter des commandes. Seul M4 vérifie la capacité "
                  "de traitement.",
-        changement="Capacité de traitement des hubs × 0,6, chaque semaine après la précédente.",
+        changement="Capacité de traitement des hubs × 0,6 pendant les trois semaines.",
         regarder="L'écart entre ce que M2 accepte et ce qui est vraiment livré."),
     "05_fleet_breakdown": dict(
         titre="Panne de camions", semaine=1, preuve="pertes",
@@ -61,6 +61,13 @@ SCENARIOS = {
         changement="Poids de l'équité : 3 au lieu de 0,5. Part maximale d'une productrice dans une commande groupée : 40 % au lieu "
                    "de 60 %. Plafond de l'équité : 100 % au lieu de 50 %.",
         regarder="Les ventes de chaque productrice, presque inchangées, face au coût de transport."),
+    "09_sousse": dict(
+        titre="Une autre région, le Sahel", semaine=1, preuve="region", autre_region=True,
+        resume="La même méthode autour de Sousse, Kairouan et Zaghouan. Fonctionne-t-elle ailleurs sans changer le code ?",
+        histoire="17 productrices, 5 sites de hubs possibles et 16 clients à Zaghouan, Kairouan, Sousse et Tunis. Les produits et "
+                 "les règles sont ceux du Nord-Ouest.",
+        changement="Tout le jeu de données : lieux, distances, offres et demandes.",
+        regarder="Les hubs choisis par M1, la distance jusqu'au hub et les commandes livrées."),
 }
 
 
