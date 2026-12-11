@@ -20,6 +20,7 @@
 #>
 param(
     [switch]$DownloadHeavy,
+    [switch]$InstallDeps,
     [switch]$FullDemo,
     [int]$Weeks = 2,
     [string]$Branch = "test-v0-satrting-from-md-file"
@@ -95,6 +96,12 @@ else {
 }
 
 Write-Host "`n== 4. Fast checks ==" -ForegroundColor Cyan
+if ($InstallDeps) {
+    Check "pip install -r requirements.txt (UI deps incl. folium)" {
+        python -m pip install -r requirements.txt
+        if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+    }
+}
 $env:PYTHONIOENCODING = "utf-8"
 Check "parameters + bridge + M2 tests" {
     python -m pytest tests/test_parameters_json.py tests/test_bridge.py tests/test_m2_model.py tests/test_m2_readiness.py -q --disable-warnings
