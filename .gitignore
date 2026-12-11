@@ -21,6 +21,8 @@ data/processed/
 data/public_proxy/
 data/demos/
 data/phase1_sound/
+data/synthetic_tunisia_2026/*
+!data/synthetic_tunisia_2026/README.md
 data/outputs/
 runs/
 *.osm.pbf

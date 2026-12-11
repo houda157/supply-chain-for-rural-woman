@@ -83,6 +83,49 @@ def unify_parametres(d: Path, rcyc) -> dict:
     return {r["cle"]: float(r["valeur"]) for r in by_cle.values()}
 
 
+CANONICAL_PARAMS: dict = {}
+
+
+def apply_parameters_file(d: Path, params_path: Path, rcyc) -> dict:
+    """config/parameters.json is the single parameter source for the demo.
+
+    ``vault_shared`` values overwrite/add parametres.csv rows; the
+    ``canonical_m2`` section then wins for s_max / penalty / fairness keys
+    (mirrored back into parametres.csv) and is returned for package M2.
+    """
+    cfg = json.loads(Path(params_path).read_text(encoding="utf-8"))
+    par = rcyc.read(d, "parametres.csv")
+    cols = list(par.columns)
+    by_cle = {str(r["cle"]): {str(k): r[k] for k in cols}
+              for r in par.to_dict("records")}
+
+    def _set(cle, value, who):
+        if cle in by_cle:
+            by_cle[cle]["valeur"] = value
+        else:
+            row = {"cle": cle, "valeur": value, "unite": "", "utilise_par": who}
+            by_cle[cle] = {c: row.get(c, "") for c in cols}
+
+    for cle, entry in (cfg.get("vault_shared") or {}).items():
+        _set(str(cle), entry["value"], "parameters.json")
+    canon = {}
+    for cle, entry in (cfg.get("canonical_m2") or {}).items():
+        canon[str(cle)] = entry["value"]
+    if canon:
+        _set("s_max", float(canon.get("s_max", 0.40)), "parameters.json")
+        _set("penalite_non_servi_dt_kg",
+             float(canon.get("unserved_penalty_tnd_per_kg", 5.0)), "parameters.json")
+        _set("alpha_max", float(canon.get("alpha_max", 1.0)), "parameters.json")
+        lam = float(canon.get("lam_eq", 1.0)) \
+            if str(canon.get("mode", "lexicographic")) == "weighted" else 0.0
+        _set("lambda_equite_dt", lam, "parameters.json")
+    pd.DataFrame(list(by_cle.values()), columns=cols).to_csv(
+        d / "parametres.csv", index=False)
+    CANONICAL_PARAMS.clear()
+    CANONICAL_PARAMS.update(canon)
+    return canon
+
+
 # --------------------------------------------------------------------------- #
 # package M2 (canonical) -> vault files, one week at a time
 # --------------------------------------------------------------------------- #
@@ -116,16 +159,18 @@ def run_package_m2_week(d: Path, t: int, week_map, rcyc) -> dict:
     alloc_cost = vault_couts_to_alloc_cost(wk("couts_collecte.csv"), week_map, offers.keys())
     par = {r.cle: float(r.valeur) for r in rcyc.read(d, "parametres.csv").itertuples()}
     iso = week_map.to_week(t)
+    canon = globals().get("CANONICAL_PARAMS", {})
     inp = M2Inputs(
         offers=offers, orders=orders, producer_zone=producer_zone,
         producer_hub=producer_hub, grades=grades, alloc_cost=alloc_cost,
         quota=quota,
         open_hubs=set(rcyc.read(d, "hubs.csv")["hub_id"].astype(str)),
         periods=[iso],
-        params={"s_max": 0.40, "mode": "lexicographic",
+        params={"s_max": float(canon.get("s_max", par.get("s_max", 0.40))),
+                "mode": str(canon.get("mode", "lexicographic")),
                 "unserved_penalty_tnd_per_kg": par.get("penalite_non_servi_dt_kg", 5.0)},
         meta={"kind": "final_demo", "week": t})
-    report = solve_m2(inp, mode="lexicographic")
+    report = solve_m2(inp, mode=str(canon.get("mode", "lexicographic")))
     if report.get("solution") is None:
         raise RuntimeError(f"final demo M2 week {t}: no solution ({report.get('status_name')})")
     files = canonical_solution_to_vault_files(
@@ -254,6 +299,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="multiply fixture kg volumes (offers/demand/quotas)")
     ap.add_argument("--feedback-passes", type=int, default=1,
                     help="M4<->M5 feedback re-runs per week (0 = demo-cycle behaviour)")
+    ap.add_argument("--parameters", default=str(ROOT / "config" / "parameters.json"),
+                    help="single explained JSON parameter file (config/parameters.json)")
+    ap.add_argument("--input-dir", default=None,
+                    help="existing vault-format data folder to use instead of the "
+                         "built-in synthetic fixture (real data drop-in; use --scale 1)")
     a = ap.parse_args(argv)
     d = Path(a.data_dir)
     if d.exists():
@@ -270,9 +320,26 @@ def main(argv: list[str] | None = None) -> int:
     from m5.run_M5 import run_M5
     from src.m6_tarification import run_M6
 
-    rcyc.build_fixed(d)
+    if a.input_dir:
+        import shutil as _shutil
+        src = Path(a.input_dir)
+        if not src.exists():
+            print(f"--input-dir not found: {src}", file=sys.stderr)
+            return 2
+        _shutil.copytree(src, d, dirs_exist_ok=True)
+        print(f"final demo: using provided data folder {src} "
+              f"(scale={a.scale}; use --scale 1 for real data)")
+    else:
+        rcyc.build_fixed(d)
     scale_and_extend(d, a.weeks, a.scale)
-    params_snapshot = unify_parametres(d, rcyc)
+    params_path = Path(a.parameters) if a.parameters else None
+    if params_path is not None and params_path.exists():
+        canon = apply_parameters_file(d, params_path, rcyc)
+        params_snapshot = {k: (float(v) if isinstance(v, (int, float)) else v)
+                           for k, v in canon.items()}
+        params_snapshot["s_max"] = float(canon.get("s_max", 0.40))
+    else:
+        params_snapshot = unify_parametres(d, rcyc)
     week_map = WeekMap.from_ordered([f"2026-W{t:02d}" for t in range(1, a.weeks + 1)])
 
     rep = run_M1(str(d))
