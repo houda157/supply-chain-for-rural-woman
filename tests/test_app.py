@@ -6,6 +6,7 @@ Sans ce run (ni Gurobi), les tests sont sautés.
 from __future__ import annotations
 
 import io
+import json
 import logging
 import sys
 import warnings
@@ -24,11 +25,12 @@ pytestmark = pytest.mark.skipif(not (RUN / "hubs.csv").exists(),
 warnings.filterwarnings("ignore")
 logging.getLogger("streamlit").setLevel(logging.ERROR)
 
-folium = pytest.importorskip("folium")
+pytest.importorskip("streamlit")
 import carte  # noqa: E402
 import fichiers as F  # noqa: E402
 import indicateurs as I  # noqa: E402
 import runs as R  # noqa: E402
+import scenarios_meta as SM  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -82,50 +84,68 @@ def test_valeur_absente_indisponible(tmp_path):
     assert I.kpi_valeur(tmp_path, "M2", "taux_service", 1) is None
     assert all(v == I.INDISPONIBLE for _, v in I.tableau_de_bord(tmp_path, 1)["M5"])
     assert I.tournees_jour(tmp_path, 1, 1) == []
-    m = carte.construire(tmp_path, 1, 1)  # fichiers absents : carte vide, pas de plantage
-    assert all(fg.nb_objets == 0 for fg in m.couches.values())
+    d = carte.donnees_run(tmp_path)  # fichiers absents : carte vide, pas de plantage
+    assert d["points"] == {} and d["sem"] == {}
+    assert I.bilan_hebdo(tmp_path).empty and I.bilan(tmp_path) == {}
 
 
 # --------------------------------------------------------------------------- carte
-def test_carte_couches_et_comptes(jour):
-    m = carte.construire(RUN, semaine=1, jour=jour)
-    assert isinstance(m, folium.Map)
-    assert set(m.couches) == set(carte.COUCHES)
-    fgs = [c for c in m._children.values() if isinstance(c, folium.FeatureGroup)]
-    assert {fg.layer_name for fg in fgs} == set(carte.COUCHES)
-    assert any(isinstance(c, folium.LayerControl) for c in m._children.values())
-
+def test_carte_points_et_sites():
+    d = carte.donnees_run(RUN)
+    json.dumps(d, allow_nan=False)  # transmissible au navigateur : aucun NaN
+    types = pd.Series([p["t"] for p in d["points"].values()]).value_counts()
     hubs = F.lire(RUN, F.HUBS)
-    fg = m.couches["Hubs ouverts"]
-    assert fg.nb_objets == len(hubs)
-    etiquettes = [c for c in fg._children.values() if type(c) is folium.Marker]  # étiquettes DivIcon
-    assert len(etiquettes) == len(hubs)
-
-    sites = F.lire(RUN, F.SITES_HUBS)
-    n_non_retenus = len(set(sites["hub_id"]) - set(hubs["hub_id"]))
-    fg = m.couches["Sites candidats non retenus"]
-    assert fg.nb_objets == n_non_retenus
-    assert len([c for c in fg._children.values() if isinstance(c, folium.CircleMarker)]) == n_non_retenus
-
-    fg = m.couches["Tournées du jour"]
-    n = _n_tournees(1, jour)
-    assert n > 0
-    assert fg.nb_objets == n
-    assert len([c for c in fg._children.values() if isinstance(c, folium.PolyLine)]) == n
-
-    m.get_root().render()  # HTML complet sans erreur
+    assert types["hub"] == len(hubs) == len(d["hubs"])
+    assert types["site"] == len(set(F.lire(RUN, F.SITES_HUBS)["hub_id"]) - set(hubs["hub_id"]))
+    assert all(p["hub"] in d["hubs"] for p in d["points"].values() if p["t"] == "productrice")
 
 
-def test_scenario_secours_et_clic(jour):
-    sc = [s for s in I.scenarios_m1(RUN) if s != "S0"]
-    if sc:
-        m = carte.construire(RUN, 1, jour, sc[0])
-        assert m.couches["Scénario de secours M1"].nb_objets > 0
-        assert m.couches["Scénario de secours M1"].show
-    hub = F.lire(RUN, F.HUBS)["hub_id"].iloc[0]
-    assert carte.identifier(RUN, {"last_object_clicked_tooltip": f"{hub} · x"}) == ("hub", hub)
-    assert carte.identifier(RUN, {"last_object_clicked_tooltip": "P001 · x"}) == ("productrice", "P001")
-    assert carte.identifier(RUN, {"last_object_clicked_tooltip": "Tournée V02 · collecte"}) is None
+def test_carte_tournees_et_secours():
+    d = carte.donnees_run(RUN)
+    for t in I.semaines(RUN):
+        tours = d["sem"][str(t)]["tours"]
+        for j in {x["j"] for x in tours}:
+            assert sum(x["j"] == j for x in tours) == _n_tournees(t, j)
+        assert all(len(x["pts"]) == len(x["h"]) for x in tours)
+    assert set(d["secours"]) == set(I.scenarios_m1(RUN)[1:])
+
+
+def test_couleur_suit_le_site():
+    ref = carte.couleurs_sites(RUN)
+    for r in R.lister_runs():
+        assert carte.couleurs_sites(r) == ref
+
+
+def test_traces_seulement_pour_les_memes_points(tmp_path):
+    assert carte.traces(tmp_path) == {}
+    tr = carte.traces(RUN)
+    if tr:
+        xy = I.coords(RUN)
+        (cle, (poly, _)) = next(iter(tr.items()))
+        a = cle.split(">")[0]
+        assert max(abs(u - v) for u, v in zip(carte.decoder(poly)[0], xy[a])) < 0.05
+
+
+# --------------------------------------------------------------------------- bilan
+def test_bilan_conserve_les_kg():
+    b = I.bilan_hebdo(RUN)
+    assert list(b.index) == I.semaines(RUN)
+    assert ((b["livre"] + b["m2"] + b["m4"] + b["m5"] - b["commande"]).abs() < 1e-6).all()
+    assert b["service"].between(0, 1).all() and (b["service"] <= b["accepte"] + 1e-9).all()
+
+
+def test_chaque_scenario_a_ses_textes():
+    assert {s["nom"] for s in R.scripts_scenarios()} == set(SM.SCENARIOS)
+
+
+@pytest.mark.parametrize("page", ["5_Scenarios", "0_Analyse", "1_Carte", "2_Tableau_de_bord", "3_Productrices", "4_Prix", "6_Import_Export"])
+def test_pages_sans_erreur(page):
+    from streamlit.testing.v1 import AppTest
+    for run in R.lister_runs() if page == "0_Analyse" else [RUN]:
+        at = AppTest.from_file(str(RACINE / "app" / "ecrans" / f"{page}.py"), default_timeout=90)
+        at.session_state["ctx"] = {"run": run, "semaine": 1, "runs": R.lister_runs()}
+        at.run()
+        assert not at.exception, at.exception
 
 
 # --------------------------------------------------------------------------- export / import
