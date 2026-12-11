@@ -12,7 +12,9 @@ h2, h3 { font-weight: 680 !important; letter-spacing: -0.01em; }
 [class*="st-key-sc_"]:hover { border-color: #b48bbd !important; box-shadow: 0 4px 16px #2a153314; }
 [data-testid="stElementContainer"]:has(> .stMarkdown style), [data-testid="stElementContainer"]:has(> .stHtml style) { position: absolute; }
 /* bandeau d'accueil : champ miel, frise de triangles reprise des poteries de Sejnane */
-.hero { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 18 18 0 36 18z' fill='%2333163d'/%3E%3Cpath d='M9 18 18 9 27 18z' fill='%23ffc53d'/%3E%3C/svg%3E") repeat-x 0 100%/36px 18px, #ffc53d; color: #2a1533; border-radius: 12px; overflow: hidden; padding: 2.6rem 2.6rem calc(2.4rem + 18px); display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; }
+.hero { position: relative; background: #ffc53d; color: #2a1533; border-radius: 12px; overflow: hidden; padding: 2.6rem 2.6rem calc(2.4rem + 18px); display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; }
+/* « round » ajuste la largeur : la frise finit toujours sur un motif entier, aligné sur le texte */
+.hero::after { content: ""; position: absolute; left: 2.6rem; right: 2.6rem; bottom: 1.3rem; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' viewBox='0 0 32 16' preserveAspectRatio='none'%3E%3Cpath d='M-16 3 0 13 16 3 32 13 48 3' fill='none' stroke='%2333163d' stroke-width='4'/%3E%3C/svg%3E") round 0 0/32px 16px; background-repeat: round no-repeat; }
 .hero h1 { color: #33163d !important; font-size: 3rem !important; line-height: 1.06 !important; padding: 0 !important; margin: 0 0 1rem !important; }
 .hero p { color: #3d2348; font-size: 1.08rem; line-height: 1.5; margin: 0; max-width: 50ch; }
 .hero .barres { font-size: .95rem; font-variant-numeric: tabular-nums; }
@@ -22,7 +24,7 @@ h2, h3 { font-weight: 680 !important; letter-spacing: -0.01em; }
 .hb.min { font-weight: 750; } .hb.min i u { background: #c4272b; } .hb span:last-child { text-align: right; }
 .etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; margin: .4rem 0; }
 .etapes div { color: #5c4d63; font-size: .95rem; line-height: 1.45; } .etapes b { display: block; color: #2a1533; }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 1.4rem; } .hero h1 { font-size: 2rem !important; } .etapes { grid-template-columns: 1fr; gap: .8rem; } }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 1.4rem 1.4rem 3.2rem; } .hero::after { left: 1.4rem; right: 1.4rem; } .hero h1 { font-size: 2rem !important; } .etapes { grid-template-columns: 1fr; gap: .8rem; } }
 [data-testid="stMetric"] { padding-top: .1rem; }
 [data-testid="stMetricLabel"] { color: #5c4d63; }
 [data-testid="stMetricValue"] { font-weight: 680; font-size: 1.7rem; }
