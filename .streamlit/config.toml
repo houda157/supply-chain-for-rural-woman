@@ -6,29 +6,35 @@ toolbarMode = "minimal"
 
 [theme]
 base = "light"
-primaryColor = "#1d6b4f"
-backgroundColor = "#f6f7f4"
-secondaryBackgroundColor = "#ffffff"
+primaryColor = "#6a2c70"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f7f3f9"
 showWidgetBorder = true
-dataframeHeaderBackgroundColor = "#eef2ee"
-textColor = "#17231d"
-borderColor = "#dbe1dc"
-baseRadius = "4px"
-font = "Archivo, sans-serif"
-headingFont = "Archivo, sans-serif"
+dataframeHeaderBackgroundColor = "#f5f0f7"
+textColor = "#2a1533"
+borderColor = "#e2d9e6"
+baseRadius = "8px"
+font = "Figtree, sans-serif"
+headingFont = "Figtree, sans-serif"
 
 [[theme.fontFaces]]
-family = "Archivo"
-url = "app/static/archivo.woff2"
-weight = "100 900"
+family = "Figtree"
+url = "app/static/figtree.woff2"
+weight = "300 900"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Caprasimo"
+url = "app/static/caprasimo.woff2"
+weight = "400"
 style = "normal"
 
 [theme.sidebar]
-backgroundColor = "#16302a"
-secondaryBackgroundColor = "#21443a"
-textColor = "#eaf1ed"
-borderColor = "#34564b"
-primaryColor = "#8fd0ae"
+backgroundColor = "#33163d"
+secondaryBackgroundColor = "#47224f"
+textColor = "#f5edf8"
+borderColor = "#5a3466"
+primaryColor = "#ffc53d"
 
 [browser]
 gatherUsageStats = false

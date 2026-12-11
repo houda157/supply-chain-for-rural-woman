@@ -5,9 +5,9 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-ACCENT, GRIS, ENCRE = "#1d6b4f", "#8a968f", "#17231d"
-PERTES = {"livre": ("Livré", "#1d6b4f"), "m2": ("Refusé faute d'offre (M2)", "#f2a600"),
-          "m4": ("Bloqué au transport (M4)", "#c4372b"), "m5": ("Raté en tournée (M5)", "#6a4ce2")}
+ACCENT, GRIS, ENCRE = "#6a2c70", "#8f8496", "#2a1533"
+PERTES = {"livre": ("Livré", "#6a2c70"), "m2": ("Refusé faute d'offre (M2)", "#f2a600"),
+          "m4": ("Bloqué au transport (M4)", "#c4372b"), "m5": ("Raté en tournée (M5)", "#2f7fd0")}
 MODES = {"flotte": "Camions", "POSTE": "La Poste", "TRANSP": "Transporteur", "LOUAGE": "Louage", "navette": "Navette"}
 _ESP = "replace(replace(format(datum.value, ',.0f'), ',', ' '), ',', ' ')"
 
@@ -18,10 +18,10 @@ def fr(v, dec: int = 0) -> str:
 
 def montrer(c: alt.Chart, hauteur: int = 260) -> None:
     st.altair_chart(
-        c.properties(height=hauteur).configure(font="Archivo, sans-serif", background="transparent")
+        c.properties(height=hauteur).configure(font="Figtree, sans-serif", background="transparent")
         .configure_view(stroke=None)
-        .configure_axis(labelColor="#55645c", titleColor="#55645c", labelFontSize=12, titleFontSize=12, titleFontWeight="normal",
-                        gridColor="#e6ebe7", domainColor="#b8c2bb", tickColor="#b8c2bb", labelAngle=0)
+        .configure_axis(labelColor="#655770", titleColor="#655770", labelFontSize=12, titleFontSize=12, titleFontWeight="normal",
+                        gridColor="#ece6ef", domainColor="#c3b8c8", tickColor="#c3b8c8", labelAngle=0)
         .configure_legend(labelColor=ENCRE, labelFontSize=12, title=None, orient="top", labelLimit=260, symbolType="square")
         .configure_header(labelFontSize=13, labelFontWeight=600, labelColor=ENCRE, title=None),
         width="stretch", theme=None)
@@ -51,7 +51,7 @@ def courbes(series: dict[str, pd.Series], unite: str, pct: bool = False, couleur
     noms = list(series)
     d = pd.DataFrame([{"serie": n, "semaine": f"S{t}", "v": v, "texte": f"{fr(100 * v)} %" if pct else f"{fr(v, 2 if abs(v) < 100 else 0)} {unite}"}
                       for n, s in series.items() for t, v in s.dropna().items()])
-    coul = alt.Scale(domain=noms, range=couleurs or [ACCENT, "#66746c", "#f47230"][:len(noms)])
+    coul = alt.Scale(domain=noms, range=couleurs or [ACCENT, "#6b5f72", "#f47230"][:len(noms)])
     base = alt.Chart(d).encode(
         x=alt.X("semaine:N", title=None, scale=alt.Scale(padding=.35)),
         y=alt.Y("v:Q", title=None if pct else unite, axis=alt.Axis(format="%", tickCount=4) if pct else alt.Axis(labelExpr="replace(replace(format(datum.value, ',.2~f'), ',', ' '), '.', ',')", tickCount=4),
