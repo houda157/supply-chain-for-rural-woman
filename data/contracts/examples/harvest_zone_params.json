@@ -1,0 +1,36 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "harvest_zone_params",
+  "is_placeholder": true,
+  "provenance_tag": "[T] (aggregates from DGF/IFPON are [K])",
+  "fields": [
+    "harvest_zone_id",
+    "product_id",
+    "m1_period_id",
+    "species_area_ha",
+    "sustainable_yield_kg_per_ha",
+    "accessible_share",
+    "rotation_share",
+    "protected_flag",
+    "climate_factor_base",
+    "burn_share_base",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "harvest_zone_id": "HZ0001",
+      "product_id": "PINHAL",
+      "m1_period_id": "2026-01",
+      "species_area_ha": 120.0,
+      "sustainable_yield_kg_per_ha": 35.0,
+      "accessible_share": 0.6,
+      "rotation_share": 0.5,
+      "protected_flag": false,
+      "climate_factor_base": 1.0,
+      "burn_share_base": 0.02,
+      "source": "PLACEHOLDER DGF/IFPON",
+      "date": "2026-01-01"
+    }
+  ]
+}

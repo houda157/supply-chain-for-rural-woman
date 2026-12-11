@@ -1,0 +1,61 @@
+/* Interface R1 : compléments au thème de .streamlit/config.toml */
+.block-container { padding: 2.2rem 2.4rem 3rem; max-width: 1400px; }
+[data-testid="stMainBlockContainer"] { min-height: 100vh; }
+[data-testid="stHeader"] { background: transparent; }
+h1 { font-family: Caprasimo, Figtree, sans-serif !important; font-weight: 400 !important; letter-spacing: -0.005em !important; font-synthesis: none; color: #33163d; }
+h2 { font-size: 1.6rem !important; } h3 { font-size: 1.3rem !important; }
+h2, h3 { font-weight: 680 !important; letter-spacing: -0.01em; }
+.chapeau { font-size: 1.08rem; line-height: 1.55; color: #5c4d63; max-width: 68ch; margin: -0.4rem 0 1.2rem; }
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stMain"] .st-key-carte-blanche { background: #fff; }
+[data-testid="stMain"] [class*="st-key-sc_"], [data-testid="stMain"] [class*="st-key-mod_"], [data-testid="stMain"] [class*="st-key-bloc_"] { background: #fff; }
+[class*="st-key-sc_"] { transition: border-color .15s, box-shadow .15s; }
+[class*="st-key-sc_"]:hover { border-color: #b48bbd !important; box-shadow: 0 4px 16px #2a153314; }
+[data-testid="stElementContainer"]:has(> .stMarkdown style), [data-testid="stElementContainer"]:has(> .stHtml style) { position: absolute; }
+/* bandeau d'accueil : champ miel, frise de triangles reprise des poteries de Sejnane */
+.hero { position: relative; background: #ffc53d; color: #2a1533; border-radius: 12px; overflow: hidden; padding: 2.6rem 2.6rem calc(2.4rem + 18px); display: grid; grid-template-columns: 1.25fr 1fr; gap: 3rem; align-items: center; }
+/* « round » ajuste la largeur : la frise finit toujours sur un motif entier, aligné sur le texte */
+.hero::after { content: ""; position: absolute; left: 2.6rem; right: 2.6rem; bottom: 1.3rem; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' viewBox='0 0 32 16' preserveAspectRatio='none'%3E%3Cpath d='M-16 3 0 13 16 3 32 13 48 3' fill='none' stroke='%2333163d' stroke-width='4'/%3E%3C/svg%3E") round 0 0/32px 16px; background-repeat: round no-repeat; }
+.hero h1 { color: #33163d !important; font-size: 3rem !important; line-height: 1.06 !important; padding: 0 !important; margin: 0 0 1rem !important; }
+.hero p { color: #3d2348; font-size: 1.08rem; line-height: 1.5; margin: 0; max-width: 50ch; }
+.hero .barres { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.hero .barres b { display: block; font-weight: 700; margin-bottom: .5rem; }
+.hb { display: grid; grid-template-columns: 11.6em 1fr 3.1em; gap: .7rem; align-items: center; line-height: 1.95; color: #33163d; }
+.hb i { display: block; height: 11px; background: #33163d26; border-radius: 6px; overflow: hidden; } .hb i u { display: block; height: 100%; background: #6a2c70; border-radius: 6px; }
+.hb.min { font-weight: 750; } .hb.min i u { background: #c4272b; } .hb span:last-child { text-align: right; }
+.etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; margin: .4rem 0; }
+.etapes div { color: #5c4d63; font-size: .95rem; line-height: 1.45; } .etapes b { display: block; color: #2a1533; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 1.4rem 1.4rem 3.2rem; } .hero::after { left: 1.4rem; right: 1.4rem; } .hero h1 { font-size: 2rem !important; } .etapes { grid-template-columns: 1fr; gap: .8rem; } }
+[data-testid="stMetric"] { padding-top: .1rem; }
+[data-testid="stMetricLabel"] { color: #5c4d63; }
+[data-testid="stMetricValue"] { font-weight: 680; font-size: 1.7rem; }
+
+/* cartes de scénario */
+.sc-vignette { background: #f5f0f7; aspect-ratio: 440 / 250; border-radius: 6px; overflow: hidden; line-height: 0; }
+.sc-vignette img { width: 100%; height: auto; display: block; }
+.sc-titre { display: flex; gap: .6rem; align-items: baseline; margin: .85rem 0 .25rem; font-size: 1.15rem; font-weight: 700; color: #2a1533; line-height: 1.25; }
+.sc-num { color: #6a2c70; font-variant-numeric: tabular-nums; }
+.sc-resume { display: block; color: #5c4d63; font-size: .93rem; line-height: 1.45; min-height: 4.6em; }
+.sc-chiffres { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; border-top: 1px solid #e2d9e6; margin-top: .7rem; padding-top: .7rem; }
+.sc-lab { color: #655770; font-size: .8rem; }
+.sc-val { font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: #2a1533; }
+.sc-delta { font-size: .82rem; color: #655770; }
+.sc-delta.pire { color: #b42318; font-weight: 600; }
+.sc-delta.mieux { color: #3d6b1f; font-weight: 600; }
+.sem { display: grid; grid-template-columns: 2.6rem 1fr 2.8rem; gap: .4rem; align-items: center; font-size: .8rem; color: #5c4d63; line-height: 1.65; font-variant-numeric: tabular-nums; }
+.sem i { display: block; height: 8px; background: #e9e0ed; border-radius: 2px; position: relative; }
+.sem i b { position: absolute; inset: 0 auto 0 0; background: #6a2c70; border-radius: 2px; }
+.sem i u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #2a1533; }
+.sem span:last-child { text-align: right; }
+
+.constat { border-left: 3px solid #6a2c70; padding: .15rem 0 .15rem .9rem; margin: .7rem 0; font-size: 1.02rem; line-height: 1.5; max-width: 62ch; color: #2a1533; }
+.constat.prudence { border-color: #b7791f; color: #5c4d63; font-size: .94rem; }
+.demo { font-size: .8rem; line-height: 1.45; color: #d3bddb; border-top: 1px solid #5a3466; padding-top: .7rem; margin-top: .6rem; }
+@media (max-width: 900px) { .block-container { padding: 2.6rem 1rem 2rem; } .sc-resume { min-height: 0; } }
+[data-testid="stMain"] [data-testid="stCaptionContainer"], [data-testid="stMain"] [data-testid="stCaptionContainer"] p { color: #655770 !important; opacity: 1; }
+/* menu replié (téléphone surtout) : le logo blanc serait invisible, et le bouton couvrirait le contenu */
+[data-testid="stHeader"] img { display: none; }
+[data-testid="stAppViewContainer"]:not(:has([data-testid="stSidebar"][aria-expanded="true"])) .block-container { padding-top: 3.2rem !important; }
+/* page ouverte, dans le menu */
+[data-testid="stSidebarNavLink"][aria-current="page"] { background: #ffc53d !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"] * { color: #33163d !important; font-weight: 700; }
+[data-testid="stMain"] button p { font-weight: 600; }

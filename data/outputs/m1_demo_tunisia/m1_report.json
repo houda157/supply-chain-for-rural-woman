@@ -1,0 +1,32 @@
+{
+  "supply_coverage": 0.0,
+  "demand_coverage": 0.0,
+  "post_share": 0.0,
+  "fix_tnd_per_year": 0,
+  "expected_total_tnd": 94781.01328430482,
+  "solver": {
+    "status_name": "OPTIMAL",
+    "obj": 94781.01328430482,
+    "bound": 94781.01328430482,
+    "mip_gap": 0.0,
+    "runtime_s": 0.0820000171661377,
+    "sol_count": 2
+  },
+  "math_check_expected": 94781.01328430482,
+  "variant_note": "strategic M1 estimate; not an executable M4/M5 route cost",
+  "official": false,
+  "kind": "public_proxy",
+  "scope": "pilot",
+  "warning": "Public proxy only; not for operational decisions.",
+  "assumptions": [
+    "Candidate hubs are representative points of OSM landuse=industrial polygons; this is not the [T] final candidate-site inventory.",
+    "New-build site only: 1,500 m2 footprint, 450 TND/m2 building, 25 TND/m2 land.",
+    "Fixed annual opex 15,000 TND; CRF 8% over 15 years.",
+    "Water availability assumed true at industrial land; flood setback 100 m.",
+    "Product mix FIG/OLIVE split 50/50 of OSM forest area per zone; no species map.",
+    "Harvest priors: accessible 0.60, rotation 0.50, yield 700/500 kg/ha, climate 1.0, burn 0.05.",
+    "Demand priors: 0.90 kg/person/period, penetration 0.10, no contracted demand.",
+    "Transport: 0.08 TND/kg/km + 8 TND/trip, 500 kg payload at 0.8 load factor; distances are projected great-circle x 1.3 detour, not road-graph E10.",
+    "Seasonal weights uniform; a single planning period is used for the pilot."
+  ]
+}

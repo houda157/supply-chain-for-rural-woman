@@ -1,0 +1,5 @@
+scenario_id,zone_id,product_id,m1_period_id,demand_kg
+S0,K1,P1,T1,150.0
+S0,K1,P1,T2,150.0
+S1,K1,P1,T1,135.0
+S1,K1,P1,T2,135.0

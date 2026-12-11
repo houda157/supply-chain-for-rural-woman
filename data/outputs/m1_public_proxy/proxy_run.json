@@ -1,0 +1,25 @@
+{
+  "status_name": "OPTIMAL",
+  "obj": 102673.19493548469,
+  "bound": 102673.19493548467,
+  "mip_gap": 0.0,
+  "runtime_s": 0.011999845504760742,
+  "official": false,
+  "kind": "public_proxy",
+  "scope": "pilot",
+  "proxy_manifest": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\proxy_manifest.json",
+  "written": {
+    "hubs_open": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\hubs_open.csv",
+    "hub_capacities": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\hub_capacities.csv",
+    "block_assignment": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\block_assignment.csv",
+    "zone_assignment": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\zone_assignment.csv",
+    "post_assignment": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\post_assignment.csv",
+    "flows": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\flows.csv",
+    "cost_components": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\cost_components.csv",
+    "supply_forecast": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\supply_forecast.csv",
+    "demand_forecast": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\demand_forecast.csv",
+    "transport_estimates": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\transport_estimates.csv",
+    "producer_attachment": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\producer_attachment.csv",
+    "report": "C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\outputs\\m1_public_proxy\\m1_report.json"
+  }
+}

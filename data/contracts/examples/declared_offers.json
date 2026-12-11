@@ -1,0 +1,28 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "declared_offers",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "producer_id",
+    "product_id",
+    "week_id",
+    "offer_kg",
+    "grade",
+    "pool",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "producer_id": "P0001",
+      "product_id": "PINHAL",
+      "week_id": "2026-W03",
+      "offer_kg": 50.0,
+      "grade": "A",
+      "pool": "shared",
+      "source": "PLACEHOLDER",
+      "date": "2026-01-01"
+    }
+  ]
+}

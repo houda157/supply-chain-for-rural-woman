@@ -1,0 +1,34 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "vehicle_fleet",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "vehicle_id",
+    "hub_id",
+    "vehicle_class",
+    "payload_kg",
+    "shift_start",
+    "shift_end",
+    "fixed_cost_tnd_per_day",
+    "fuel_rate_l_per_km",
+    "load_factor",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "vehicle_id": "V0001",
+      "hub_id": "HUB0001",
+      "vehicle_class": "van",
+      "payload_kg": 800.0,
+      "shift_start": "08:00",
+      "shift_end": "17:00",
+      "fixed_cost_tnd_per_day": 0.0,
+      "fuel_rate_l_per_km": 0.0,
+      "load_factor": 0.8,
+      "source": "PLACEHOLDER",
+      "date": "2026-01-01"
+    }
+  ]
+}

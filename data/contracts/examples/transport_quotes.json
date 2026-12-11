@@ -1,0 +1,26 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "transport_quotes",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "origin_id",
+    "destination_id",
+    "mode",
+    "road_cost_rate_tnd_per_kg_km",
+    "fixed_trip_cost_tnd",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "origin_id": "BLK_TUN_000001",
+      "destination_id": "HUB0001",
+      "mode": "truck",
+      "road_cost_rate_tnd_per_kg_km": 0.0,
+      "fixed_trip_cost_tnd": 0.0,
+      "source": "PLACEHOLDER real quote",
+      "date": "2026-01-01"
+    }
+  ]
+}

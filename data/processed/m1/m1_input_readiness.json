@@ -1,0 +1,51 @@
+{
+  "ready": false,
+  "generated": "2026-12-11",
+  "blockers": [
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\sup.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\dem.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\tau_col.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\tau_del.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\allowed_b.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\allowed_k.csv",
+    "missing canonical table: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\sites.csv",
+    "missing parameter file: C:\\Users\\HP\\projetro\\supply-chain-for-rural-woman\\data\\processed\\m1\\params.json"
+  ],
+  "warnings": [
+    "upstream producer_registry: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream harvest_zone_params: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream candidate_sites: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream declared_offers: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream group_orders: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream buyer_contract_demand: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream transport_quotes: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream vehicle_fleet: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream cost_parameters: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream scenario_probabilities: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream seasonal_profile: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream penetration_profile: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream commercial_pricing: placeholder (blocks a real build unless its canonical table is already present)",
+    "upstream expiry_inputs: placeholder (blocks a real build unless its canonical table is already present)"
+  ],
+  "stats": {
+    "n_blocks": 23068,
+    "n_blocks_nonempty": 20807,
+    "national_female": 4122582.0038
+  },
+  "upstream_contracts": {
+    "producer_registry": "placeholder",
+    "harvest_zone_params": "placeholder",
+    "candidate_sites": "placeholder",
+    "declared_offers": "placeholder",
+    "group_orders": "placeholder",
+    "buyer_contract_demand": "placeholder",
+    "transport_quotes": "placeholder",
+    "vehicle_fleet": "placeholder",
+    "cost_parameters": "placeholder",
+    "scenario_probabilities": "placeholder",
+    "seasonal_profile": "placeholder",
+    "penetration_profile": "placeholder",
+    "commercial_pricing": "placeholder",
+    "expiry_inputs": "placeholder"
+  }
+}

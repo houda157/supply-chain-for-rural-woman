@@ -1,0 +1,38 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "commercial_pricing",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "zone_id",
+    "product_id",
+    "week_id",
+    "option_o",
+    "delay_days",
+    "fee_tnd",
+    "commission_level",
+    "discount_level",
+    "demand_kg",
+    "capacity_kg",
+    "c_log_tnd",
+    "kg_per_order_p",
+    "price_tnd_per_kg"
+  ],
+  "rows": [
+    {
+      "zone_id": "TUN_DELEG_101",
+      "product_id": "PINHAL",
+      "week_id": "2026-W03",
+      "option_o": "O1",
+      "delay_days": 1,
+      "fee_tnd": 0.0,
+      "commission_level": "C0",
+      "discount_level": "D0",
+      "demand_kg": 0.0,
+      "capacity_kg": 0.0,
+      "c_log_tnd": 0.0,
+      "kg_per_order_p": 0.0,
+      "price_tnd_per_kg": 0.0
+    }
+  ]
+}

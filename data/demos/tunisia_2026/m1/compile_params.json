@@ -1,0 +1,66 @@
+{
+  "crf_rate": 0.08,
+  "crf_years": 15,
+  "opex_fix_tnd_per_year": {
+    "new": 15000.0
+  },
+  "site_design": {
+    "new": {
+      "area_m2": 1500.0,
+      "inbound_kg_per_period": 50000.0,
+      "storage_m3": 500.0
+    }
+  },
+  "cons_p": {
+    "FIG": 0.9,
+    "OLIVE": 0.9
+  },
+  "zeta_s": {
+    "S_base": 1.0,
+    "S_dry": 0.9,
+    "S_good": 1.1
+  },
+  "scenario_supply_factor": {
+    "S_base": 1.0,
+    "S_dry": 0.6,
+    "S_good": 1.3
+  },
+  "year": 2026,
+  "d_max_post_km": 10.0,
+  "post_weight_kg": 1.0,
+  "post_products": [
+    "FIG",
+    "OLIVE"
+  ],
+  "post_penalty_tnd_per_kg": 0.0,
+  "trip_payload_kg": 500.0,
+  "trip_load_factor": 0.8,
+  "L_max_km": 400.0,
+  "knn": 3,
+  "g_max_percent": 20.0,
+  "d_flood_m": 100.0,
+  "forbidden_land_cover": [
+    "water",
+    "wetland",
+    "forest",
+    "wood",
+    "residential",
+    "protected"
+  ],
+  "d_road_max_m": 2000.0,
+  "min_retrofit_area_m2": 500.0,
+  "allow_new_build": true,
+  "budget": 900000.0,
+  "h_max": 3,
+  "v_min": 0.0,
+  "d_min_km": 0.0,
+  "vol_p": {
+    "FIG": 0.0013333333333333333,
+    "OLIVE": 0.0014285714285714286
+  },
+  "delta_p": 0.95,
+  "holding_cost_kg": 0.005,
+  "handling_cost": 0.02,
+  "unserved_penalty_supply": 3.0,
+  "unserved_penalty_demand": 10.0
+}

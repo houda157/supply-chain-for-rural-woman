@@ -1,0 +1,46 @@
+.venv/
+.venv-1/
+__pycache__/
+.env.venv/
+*.pyc
+.pytest_cache/
+.vscode/
+*.lic
+gurobi.lic
+scenarios_m5/
+results_m5/
+gurobi.log
+# Python
+*.py[cod]
+*.egg-info/
+venv/
+.env
+# Generated / large data (never commit binaries)
+data/raw/
+data/processed/
+data/public_proxy/
+data/demos/
+data/phase1_sound/
+data/synthetic_tunisia_2026/*
+!data/synthetic_tunisia_2026/README.md
+data/outputs/
+runs/
+*.osm.pbf
+*.tif
+*.tiff
+*.graphml
+*.parquet
+*.gpkg
+*.pkl
+# Keep contracts + registry (small, provenance-bearing)
+!data/contracts/
+!data/registry/
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Streamlit secrets (CARTO API key)
+.streamlit/secrets.toml
+
+# Local documentation vault (kept out of the repo)
+projet RO v2/

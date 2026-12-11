@@ -1,0 +1,9 @@
+scenario_id,block_id,product_id,m1_period_id,supply_kg
+S0,B1,P1,T1,100.0
+S0,B1,P1,T2,100.0
+S0,B2,P1,T1,80.0
+S0,B2,P1,T2,80.0
+S1,B1,P1,T1,90.0
+S1,B1,P1,T2,90.0
+S1,B2,P1,T1,72.0
+S1,B2,P1,T2,72.0

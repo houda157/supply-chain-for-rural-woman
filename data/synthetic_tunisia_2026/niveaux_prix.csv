@@ -1,0 +1,12 @@
+type_prix,niveau_id,valeur,reference
+frais,NF1,0.0,0
+frais,NF2,3.0,0
+frais,NF3,5.0,1
+frais,NF4,8.0,0
+commission,NC1,0.02,0
+commission,NC2,0.04,0
+commission,NC3,0.08,1
+commission,NC4,0.2,0
+remise,NR1,0.0,1
+remise,NR2,0.05,0
+remise,NR3,0.1,0

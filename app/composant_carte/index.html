@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Carte de décision</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="maplibre/maplibre-gl.css"><link rel="stylesheet" href="carte.css?v=6"></head>
+<body>
+<div id="barre">
+  <label class="champ"><span>Scénario</span><select id="run"></select></label>
+  <div class="champ recherche"><label for="q">Rechercher</label><input id="q" type="search" autocomplete="off" placeholder="Hub, productrice, client" role="combobox" aria-expanded="false" aria-controls="res"><ul id="res" role="listbox" hidden></ul></div>
+  <div id="chiffres" aria-live="polite"></div>
+  <button id="b-insp" aria-expanded="true">Détails</button>
+</div>
+<div id="scene">
+  <div id="map" aria-label="Carte du réseau"></div>
+  <div id="vues" class="seg" role="group" aria-label="Que montrer sur la carte"></div>
+  <div id="outils" role="toolbar" aria-label="Outils de la carte" aria-orientation="vertical">
+    <button id="b-calques" aria-expanded="false" title="Calques et fond de carte"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg><span>Calques</span></button>
+    <button id="b-3d" aria-pressed="false" title="Voir le relief en 3D"><svg viewBox="0 0 24 24"><path d="m2 20 7-13 4 7 3-5 6 11z"/></svg><span>Relief 3D</span></button>
+    <button id="b-ref" aria-pressed="false" title="Superposer les tournées de la semaine normale"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7H2v10h3M19 7h3v10h-3M8 12h1M15 12h1"/></svg><span>Comparer</span></button>
+    <button id="b-cadre" title="Revoir tout le réseau"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Recentrer</span></button>
+    <button id="b-lien" title="Copier un lien vers cette vue"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg><span>Lien</span></button>
+  </div>
+  <aside id="calques" aria-label="Calques" hidden></aside>
+  <details id="legende" open><summary>Légende</summary><div></div></details>
+  <div id="horloge" hidden aria-hidden="true"></div>
+  <div id="etat" role="status" hidden></div>
+  <aside id="insp" aria-label="Détails" aria-live="polite"></aside>
+</div>
+<div id="temps">
+  <button id="b-jouer">▶ Jouer la semaine</button>
+  <div class="seg" id="semaines" role="group" aria-label="Semaine"></div>
+  <div id="jours" role="group" aria-label="Jour des tournées"></div>
+</div>
+<div id="bulle" role="tooltip" hidden></div>
+<script src="maplibre/maplibre-gl.js"></script><script src="carte.js?v=6"></script>
+</body></html>

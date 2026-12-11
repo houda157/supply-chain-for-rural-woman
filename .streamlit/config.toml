@@ -1,0 +1,40 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#6a2c70"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f7f3f9"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#f5f0f7"
+textColor = "#2a1533"
+borderColor = "#e2d9e6"
+baseRadius = "8px"
+font = "Figtree, sans-serif"
+headingFont = "Figtree, sans-serif"
+
+[[theme.fontFaces]]
+family = "Figtree"
+url = "app/static/figtree.woff2"
+weight = "300 900"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Caprasimo"
+url = "app/static/caprasimo.woff2"
+weight = "400"
+style = "normal"
+
+[theme.sidebar]
+backgroundColor = "#33163d"
+secondaryBackgroundColor = "#47224f"
+textColor = "#f5edf8"
+borderColor = "#5a3466"
+primaryColor = "#ffc53d"
+
+[browser]
+gatherUsageStats = false

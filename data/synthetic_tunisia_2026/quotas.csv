@@ -1,0 +1,5 @@
+zone_cueillette_id,produit_id,semaine,quota_kg
+F01,PR01,1,100.0
+F01,PR01,2,100.0
+F01,PR01,3,45.0
+F01,PR01,4,100.0

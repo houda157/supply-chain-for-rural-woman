@@ -1,0 +1,26 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "penetration_profile",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "zone_id",
+    "year",
+    "pen_max",
+    "p_d",
+    "q_d",
+    "gamma",
+    "current_pen"
+  ],
+  "rows": [
+    {
+      "zone_id": "TUN_DELEG_101",
+      "year": 2026,
+      "pen_max": 0.3,
+      "p_d": 0.5,
+      "q_d": 2.0,
+      "gamma": 1.0,
+      "current_pen": 0.05
+    }
+  ]
+}
