@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Generated / large data (never commit binaries)
+data/raw/
+data/processed/
+runs/
+*.osm.pbf
+*.tif
+*.tiff
+*.graphml
+*.parquet
+*.gpkg
+*.pkl
+
+# Keep contracts + registry (small, provenance-bearing)
+!data/contracts/
+!data/registry/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,30 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "group_orders",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "order_id",
+    "product_id",
+    "zone_id",
+    "quantity_kg",
+    "deadline_week_id",
+    "min_grade",
+    "order_price_tnd_per_kg",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "order_id": "O0001",
+      "product_id": "PINHAL",
+      "zone_id": "TUN_DELEG_101",
+      "quantity_kg": 500.0,
+      "deadline_week_id": "2026-W05",
+      "min_grade": "B",
+      "order_price_tnd_per_kg": 0.0,
+      "source": "PLACEHOLDER",
+      "date": "2026-01-01"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "scenario_probabilities",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "scenario_id",
+    "description",
+    "closure_severity",
+    "hub_availability_json",
+    "prob_s"
+  ],
+  "rows": [
+    {
+      "scenario_id": "S0",
+      "description": "PLACEHOLDER base",
+      "closure_severity": "none",
+      "hub_availability_json": "{}",
+      "prob_s": 1.0
+    }
+  ]
+}

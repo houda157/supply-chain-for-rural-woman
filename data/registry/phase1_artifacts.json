@@ -1,0 +1,78 @@
+{
+  "phase": 1,
+  "status": "nationwide_road_graph_complete",
+  "note": "Whole-country OSM in one osmnx process OOM-crashed at ~10GB on a 16GB machine, and the C: drive was also full (0 bytes free). Fixed both: resumable memory-bounded tiled builder (deletes each intermediate .osm.pbf after build) and reclaimed disk by deleting the duplicate Downloads data pack and the HuggingFace cache. Canonical real-data root is now the kept 'orange final' copy.",
+  "data_root": "C:/Users/HP/orange final/Smart-Capex-Web-AI/data/SmartCapex_COMPLETE_DATA_PACK/03_Matrices_et_Donnees_Spatiales",
+  "real_inputs_used": {
+    "osm_pbf": "data_root/tunisia-260925.osm.pbf (84,155,698 bytes, MD5 0DE928A64899AF3CBA3D6F4C3C16BEA6)",
+    "dem_tiles": ["copernicus_glo30_N36_E008.tif", "copernicus_glo30_N36_E009.tif"],
+    "worldpop_female_15_64_bands": 10
+  },
+  "national_road_graph": {
+    "grid": "1.5 deg over BBox(7.49, 30.23, 11.60, 37.55), 0.05 deg overlap buffer",
+    "build_flags": "retain_all=True, fallback_speed=30 km/h",
+    "tiles_total": 15,
+    "tiles_built": 13,
+    "tiles_verified_empty": 2,
+    "tiles_failed": 0,
+    "merged_nodes": 499977,
+    "merged_edges": 1327777,
+    "format": "GraphML per tile in data/processed/tiles/"
+  },
+  "national_merged_graph": {
+    "nodes": 499977,
+    "edges": 1327777,
+    "components": 533,
+    "largest_component": 496020,
+    "largest_component_share": 0.9921,
+    "second_component": 1644,
+    "components_note": "Largest component holds 99.2% of nodes; remaining 532 are tiny fragments (parking/service aisles, islands) intentionally kept by retain_all. Overlap buffer + retain_all resolved the previous 22-component fragmentation.",
+    "cross_tile_route_smoke": {
+      "from": [8.75, 36.5],
+      "to": [10.18, 36.8],
+      "distance_optimal_km": 154.87,
+      "distance_optimal_h": 2.558,
+      "time_optimal_km": 156.73,
+      "time_optimal_h": 1.783,
+      "paths_identical": false
+    }
+  },
+  "national_slope": {
+    "tiles": 13,
+    "summary": "data/processed/tiles/national_slope_summary.json",
+    "per_tile_rasters": "data/processed/tiles/<tile>.slope_pct.tif",
+    "example_p50_p90": {"tile_0_0": [11.9, 32.8], "tile_2_3": [0.0, 2.7]}
+  },
+  "data_contracts_template": "data/contracts/data_contracts_template.json",
+  "pilot_road_graph": {
+    "path": "data/processed/tiles/pilot_nw.graphml",
+    "bbox": [8.4, 36.2, 9.2, 37.0],
+    "nodes": 24276,
+    "edges": 60545
+  },
+  "pilot_slope": {
+    "path": "data/processed/tiles/pilot_nw.slope_pct.tif",
+    "slope_pct_p50": 12.7,
+    "slope_pct_p90": 34.2,
+    "slope_pct_max": 160.6
+  },
+  "worldpop_e1": {
+    "path": "data/processed/worldpop_female_15_64_100m.tif",
+    "shape": [8798, 4894],
+    "national_female_15_64": 4122582
+  },
+  "e10_check": {
+    "distance_optimal_km": 73.49,
+    "distance_optimal_h": 1.107,
+    "time_optimal_km": 75.78,
+    "time_optimal_h": 1.105,
+    "paths_identical": false
+  },
+  "runners": [
+    "scripts/build_road_graph_grid.py",
+    "scripts/build_road_graph_tile.py",
+    "scripts/check_pilot_graph.py",
+    "scripts/build_worldpop_e1.py",
+    "scripts/build_dem_slope.py"
+  ]
+}

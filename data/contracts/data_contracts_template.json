@@ -1,0 +1,400 @@
+{
+  "_meta": {
+    "name": "Projet RO data contracts (template)",
+    "version": "0.1-template",
+    "generated": "2026-12-10",
+    "purpose": "Fillable JSON mirror of docs/DATA_SOURCES_AND_FORMATS.md. Provides exact fields for every team-supplied [T] dataset and the reference source registry (CRDA, DGF, INS, WorldPop, OSM, Copernicus, La Poste, ...).",
+    "DATA_POLICY": "No invented data is used by any model. Every value under example_value is a PLACEHOLDER (placeholder=true) for shape/reference only. Loaders MUST ignore any dataset while placeholder=true. Replace example_value with real values from the listed source and set placeholder=false before use.",
+    "how_to_use": [
+      "1. Copy a dataset block out of 'datasets' into data/contracts/<dataset>.json (or point the loader at this file and edit in place).",
+      "2. Replace every example_value with a real value; fill source, date and provenance_tag.",
+      "3. Set the dataset-level placeholder=false and each field's placeholder=false.",
+      "4. Run validation (projetro.common.validation) which enforces the rules in section 5 of the doc."
+    ],
+    "tag_legend": {
+      "[V]": "verified/official measured value",
+      "[K]": "known public/open dataset",
+      "[A]": "documented assumption already in the maths reference",
+      "[T]": "to be collected/supplied by the team (blocked until present)"
+    }
+  },
+  "sources": [
+    {
+      "source_id": "crda",
+      "name": "Commissariats Régionaux au Développement Agricole (note: 'CERDA' in request likely means CRDA)",
+      "kind": "official_regional_agriculture",
+      "url": "https://www.agriculture.tn",
+      "license": "official-public",
+      "provides": ["producer_registry", "harvest_zone_params", "candidate_sites"],
+      "notes": "Regional offices hold producer/GDA registries and zone access; confirm the exact acronym (CRDA vs CERDA) with the team."
+    },
+    {
+      "source_id": "dgf",
+      "name": "Direction Générale des Forêts (DGF) / agridata.tn CKAN",
+      "kind": "official_forest_statistics",
+      "url": "https://catalog.agridata.tn/dataset/?organization=dgf",
+      "license": "official-public",
+      "provides": ["harvest_zone_params", "scenario_probabilities"],
+      "notes": "Forest area by governorate, fires (count + burned ha), nurseries, wood exports. Zone-level yield/rotation still [T]."
+    },
+    {
+      "source_id": "fao_ifpon",
+      "name": "FAO IFPON 2025 / FRA 2020",
+      "kind": "international_inventory",
+      "url": "https://openknowledge.fao.org/items/07d057f4-de9c-4fdc-b77d-8ec4442b7f08",
+      "license": "CC BY",
+      "provides": ["harvest_zone_params"],
+      "notes": "Species area, yield, standing volume (Pinus halepensis, Quercus suber, ...)."
+    },
+    {
+      "source_id": "ins_rgph2024",
+      "name": "INS RGPH 2024",
+      "kind": "official_census",
+      "url": "https://ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024",
+      "license": "official-public",
+      "provides": ["penetration_profile", "buyer_contract_demand"],
+      "notes": "Population by sector, age and sex; governorate workbooks."
+    },
+    {
+      "source_id": "map_tunisia",
+      "name": "Map Tunisia (ODbL)",
+      "kind": "admin_boundaries",
+      "url": "https://github.com/Alaa-Taieb/map-tunisia",
+      "license": "ODbL",
+      "provides": ["zone_ids"],
+      "notes": "24 governorates, 279 delegations, 2,083 imadas with 2024 census population and INS codes."
+    },
+    {
+      "source_id": "worldpop",
+      "name": "WorldPop female 15-64, 2024, 100 m",
+      "kind": "raster_population",
+      "url": "https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2024B/2024/TUN/v1/100m/constrained/",
+      "license": "CC BY 4.0",
+      "provides": ["E1"],
+      "notes": "Downloaded and summed; national total 4,122,582 (data/processed/worldpop_female_15_64_100m.tif)."
+    },
+    {
+      "source_id": "osm",
+      "name": "OpenStreetMap Tunisia extract",
+      "kind": "roads",
+      "url": "https://download.geofabrik.de/africa/tunisia.html",
+      "license": "ODbL",
+      "provides": ["road_graph"],
+      "notes": "tunisia-260925.osm.pbf; tiled into 40 tiles, 29 built."
+    },
+    {
+      "source_id": "copernicus_dem",
+      "name": "Copernicus GLO-30 DEM",
+      "kind": "raster_elevation",
+      "url": "https://dataspace.copernicus.eu",
+      "license": "Copernicus",
+      "provides": ["E17", "E11"],
+      "notes": "40 tiles; slope computed in percent."
+    },
+    {
+      "source_id": "la_poste",
+      "name": "La Poste Tunisienne",
+      "kind": "postal_tariff",
+      "url": "http://www.poste.tn/nos_tarifs.php?code=3",
+      "license": "official-public",
+      "provides": ["postal_tariff"],
+      "notes": "Domestic parcel 4.300 DT <=2kg + 0.300 DT per extra kg."
+    },
+    {
+      "source_id": "orange_sites",
+      "name": "Orange Tunisie site master matrix",
+      "kind": "settlement_crosscheck",
+      "url": "local: data_root/site_master_matrix.csv",
+      "license": "Orange",
+      "provides": ["geocoding_crosscheck"],
+      "notes": "2,593 radio sites; NOT forest demand; cross-check only."
+    }
+  ],
+  "datasets": {
+    "producer_registry": {
+      "description": "Registered active women pickers, linked to block and harvest zone (M1/M2).",
+      "grain": "producer_id x block_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda", "map_tunisia"],
+      "placeholder": true,
+      "fields": [
+        {"name": "producer_id", "type": "string", "unit": "-", "key": true, "example_value": "P0001"},
+        {"name": "block_id", "type": "string", "unit": "-", "key": true, "example_value": "BLK_TUN_000001"},
+        {"name": "governorate", "type": "string", "unit": "-", "example_value": "Beja"},
+        {"name": "delegation", "type": "string", "unit": "-", "example_value": "Nefza"},
+        {"name": "imada_sector", "type": "string", "unit": "-", "example_value": "Example sector"},
+        {"name": "lat", "type": "float", "unit": "deg WGS84", "example_value": 36.95},
+        {"name": "lon", "type": "float", "unit": "deg WGS84", "example_value": 8.75},
+        {"name": "harvest_zone_id", "type": "string", "unit": "-", "key": true, "example_value": "HZ0001"},
+        {"name": "is_active", "type": "bool", "unit": "-", "example_value": true},
+        {"name": "registered_year", "type": "int", "unit": "year", "example_value": 2024},
+        {"name": "notes", "type": "string", "unit": "-", "example_value": "PLACEHOLDER source/date"}
+      ]
+    },
+    "harvest_zone_params": {
+      "description": "Zone-level sustainable yield, legal access, rotation, scenario factors (M1 E4-E6, E16).",
+      "grain": "harvest_zone_id x product_id x m1_period_id",
+      "provenance_tag": "[T] (aggregates from DGF/IFPON are [K])",
+      "required": true,
+      "source_ids": ["dgf", "fao_ifpon", "crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "harvest_zone_id", "type": "string", "unit": "-", "key": true, "example_value": "HZ0001"},
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "m1_period_id", "type": "string", "unit": "month/week", "key": true, "example_value": "2026-01"},
+        {"name": "species_area_ha", "type": "float", "unit": "ha", "example_value": 120.0},
+        {"name": "sustainable_yield_kg_per_ha", "type": "float", "unit": "kg/ha", "example_value": 35.0},
+        {"name": "accessible_share", "type": "float", "unit": "share [0,1]", "example_value": 0.6},
+        {"name": "rotation_share", "type": "float", "unit": "share [0,1]", "example_value": 0.5},
+        {"name": "protected_flag", "type": "bool", "unit": "-", "example_value": false},
+        {"name": "climate_factor_base", "type": "float", "unit": "-", "example_value": 1.0},
+        {"name": "burn_share_base", "type": "float", "unit": "share [0,1]", "example_value": 0.02},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER DGF/IFPON"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "candidate_sites": {
+      "description": "Hub candidate sites with cost/feasibility attributes (M1 E17-E18).",
+      "grain": "hub_id x build_option",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda", "dgf", "copernicus_dem", "osm"],
+      "placeholder": true,
+      "fields": [
+        {"name": "hub_id", "type": "string", "unit": "-", "key": true, "example_value": "HUB0001"},
+        {"name": "lat", "type": "float", "unit": "deg", "example_value": 36.5},
+        {"name": "lon", "type": "float", "unit": "deg", "example_value": 8.8},
+        {"name": "build_option", "type": "string", "unit": "-", "key": true, "example_value": "new_small"},
+        {"name": "existing_building_area_m2", "type": "float", "unit": "m2", "example_value": 0.0},
+        {"name": "land_cost_tnd", "type": "float", "unit": "TND", "example_value": 0.0},
+        {"name": "building_unit_cost_tnd_per_m2", "type": "float", "unit": "TND/m2", "example_value": 0.0},
+        {"name": "water_availability", "type": "bool", "unit": "-", "example_value": true},
+        {"name": "dist_to_oued_m", "type": "float", "unit": "m", "example_value": 500.0},
+        {"name": "slope_pct_p90", "type": "float", "unit": "percent", "example_value": 12.0},
+        {"name": "land_cover_class", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "protected_flag", "type": "bool", "unit": "-", "example_value": false},
+        {"name": "dist_to_road_m", "type": "float", "unit": "m", "example_value": 150.0},
+        {"name": "access_work_cost_tnd", "type": "float", "unit": "TND", "example_value": 0.0},
+        {"name": "electricity_connection_cost_tnd", "type": "float", "unit": "TND", "example_value": 0.0},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "declared_offers": {
+      "description": "Producer declared available quantities by week and pool (M2/M3 shared-pool single-claim rule).",
+      "grain": "producer_id x product_id x week_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "producer_id", "type": "string", "unit": "-", "key": true, "example_value": "P0001"},
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "week_id", "type": "string", "unit": "YYYY-Www", "key": true, "example_value": "2026-W03"},
+        {"name": "offer_kg", "type": "float", "unit": "kg", "example_value": 50.0},
+        {"name": "grade", "type": "string", "unit": "-", "example_value": "A"},
+        {"name": "pool", "type": "string", "unit": "-", "example_value": "shared", "allowed": ["M2", "M3", "shared"]},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "group_orders": {
+      "description": "Grouped buyer orders by destination zone (M2).",
+      "grain": "order_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda", "map_tunisia"],
+      "placeholder": true,
+      "fields": [
+        {"name": "order_id", "type": "string", "unit": "-", "key": true, "example_value": "O0001"},
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "zone_id", "type": "string", "unit": "-", "key": true, "example_value": "TUN_DELEG_101"},
+        {"name": "quantity_kg", "type": "float", "unit": "kg", "example_value": 500.0},
+        {"name": "deadline_week_id", "type": "string", "unit": "YYYY-Www", "example_value": "2026-W05"},
+        {"name": "min_grade", "type": "string", "unit": "-", "example_value": "B"},
+        {"name": "order_price_tnd_per_kg", "type": "float", "unit": "TND/kg", "example_value": 0.0},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "buyer_contract_demand": {
+      "description": "Committed contract demand excluded from the population component (M1 E8 / M6).",
+      "grain": "zone_id x product_id x m1_period_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda", "ins_rgph2024"],
+      "placeholder": true,
+      "fields": [
+        {"name": "zone_id", "type": "string", "unit": "-", "key": true, "example_value": "TUN_DELEG_101"},
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "m1_period_id", "type": "string", "unit": "month/week", "key": true, "example_value": "2026-01"},
+        {"name": "contract_demand_kg", "type": "float", "unit": "kg", "example_value": 200.0},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "transport_quotes": {
+      "description": "Ordered-pair transport quotes; rate and fixed trip cost kept separate (M1 E11-E14 / M4).",
+      "grain": "origin_id x destination_id x mode",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "origin_id", "type": "string", "unit": "-", "key": true, "example_value": "BLK_TUN_000001"},
+        {"name": "destination_id", "type": "string", "unit": "-", "key": true, "example_value": "HUB0001"},
+        {"name": "mode", "type": "string", "unit": "-", "key": true, "example_value": "truck", "allowed": ["truck", "van", "external"]},
+        {"name": "road_cost_rate_tnd_per_kg_km", "type": "float", "unit": "TND/(kg.km)", "example_value": 0.0},
+        {"name": "fixed_trip_cost_tnd", "type": "float", "unit": "TND/trip", "example_value": 0.0},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER real quote"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "vehicle_fleet": {
+      "description": "Fleet capacity, shifts and fixed costs (M5).",
+      "grain": "vehicle_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "vehicle_id", "type": "string", "unit": "-", "key": true, "example_value": "V0001"},
+        {"name": "hub_id", "type": "string", "unit": "-", "key": true, "example_value": "HUB0001"},
+        {"name": "vehicle_class", "type": "string", "unit": "-", "example_value": "van"},
+        {"name": "payload_kg", "type": "float", "unit": "kg", "example_value": 800.0},
+        {"name": "shift_start", "type": "string", "unit": "HH:MM", "example_value": "08:00"},
+        {"name": "shift_end", "type": "string", "unit": "HH:MM", "example_value": "17:00"},
+        {"name": "fixed_cost_tnd_per_day", "type": "float", "unit": "TND/day", "example_value": 0.0},
+        {"name": "fuel_rate_l_per_km", "type": "float", "unit": "L/km", "example_value": 0.0},
+        {"name": "load_factor", "type": "float", "unit": "share [0,1]", "example_value": 0.8},
+        {"name": "source", "type": "string", "unit": "-", "example_value": "PLACEHOLDER"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2026-01-01"}
+      ]
+    },
+    "postal_tariff": {
+      "description": "La Poste domestic parcel tariff (real, official). Kept separate from road TND/(kg.km).",
+      "grain": "service x origin_zone x destination_zone x weight_band",
+      "provenance_tag": "[K]",
+      "required": false,
+      "source_ids": ["la_poste"],
+      "placeholder": false,
+      "fields": [
+        {"name": "service", "type": "string", "unit": "-", "key": true, "example_value": "colis_domestic"},
+        {"name": "origin_zone", "type": "string", "unit": "-", "key": true, "example_value": "TN"},
+        {"name": "destination_zone", "type": "string", "unit": "-", "key": true, "example_value": "TN"},
+        {"name": "weight_band_min_kg", "type": "float", "unit": "kg", "key": true, "example_value": 0.0},
+        {"name": "weight_band_max_kg", "type": "float", "unit": "kg", "key": true, "example_value": 2.0},
+        {"name": "fixed_tariff_tnd", "type": "float", "unit": "TND", "example_value": 4.3},
+        {"name": "per_extra_kg_tnd", "type": "float", "unit": "TND/kg", "example_value": 0.3},
+        {"name": "max_weight_kg", "type": "float", "unit": "kg", "example_value": 30.0},
+        {"name": "source_url", "type": "string", "unit": "-", "example_value": "http://www.poste.tn/nos_tarifs.php?code=3"},
+        {"name": "date", "type": "string", "unit": "ISO date", "example_value": "2025-01-01"}
+      ]
+    },
+    "cost_parameters": {
+      "description": "Scalar cost/penalty parameters. Values null = must be filled; [A] priors are the only allowed assumptions.",
+      "grain": "parameter",
+      "provenance_tag": "[T]/[A]",
+      "required": true,
+      "source_ids": ["crda"],
+      "placeholder": true,
+      "parameters": {
+        "fuel_price_tnd_per_l": {"value": null, "tag": "[T]", "source": ""},
+        "driver_wage_tnd_per_h": {"value": null, "tag": "[T]", "source": ""},
+        "crf_rate": {"value": null, "tag": "[T]", "source": ""},
+        "crf_years": {"value": null, "tag": "[T]", "source": ""},
+        "handling_cost_kg_tnd": {"value": null, "tag": "[T]", "source": ""},
+        "unserved_penalty_supply": {"value": null, "tag": "[T]", "source": ""},
+        "unserved_penalty_demand": {"value": null, "tag": "[T]", "source": ""},
+        "cap0_kg_season": {"value": 440, "tag": "[A]", "source": "reference prior"},
+        "epsilon0": {"value": 0.2, "tag": "[A]", "source": "reference prior"}
+      }
+    },
+    "scenario_probabilities": {
+      "description": "Scenario closure definitions and probabilities (M1 E16). Enforce sum(prob_s)=1.",
+      "grain": "scenario_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["dgf"],
+      "placeholder": true,
+      "fields": [
+        {"name": "scenario_id", "type": "string", "unit": "-", "key": true, "example_value": "S0"},
+        {"name": "description", "type": "string", "unit": "-", "example_value": "PLACEHOLDER base"},
+        {"name": "closure_severity", "type": "string", "unit": "-", "example_value": "none"},
+        {"name": "hub_availability_json", "type": "string", "unit": "json", "example_value": "{}"},
+        {"name": "prob_s", "type": "float", "unit": "share [0,1]", "example_value": 1.0}
+      ],
+      "constraints": ["sum(prob_s) == 1", "0 <= prob_s <= 1"]
+    },
+    "seasonal_profile": {
+      "description": "Season weight per product and period (M1 E7). Enforce sum(season_weight)=1 per product.",
+      "grain": "product_id x m1_period_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["dgf"],
+      "placeholder": true,
+      "fields": [
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "m1_period_id", "type": "string", "unit": "month/week", "key": true, "example_value": "2026-01"},
+        {"name": "season_weight", "type": "float", "unit": "share [0,1]", "example_value": 0.0833}
+      ],
+      "constraints": ["sum(season_weight) == 1 per product"]
+    },
+    "penetration_profile": {
+      "description": "Women participation penetration curve by zone/year (M1 E9).",
+      "grain": "zone_id x year",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["ins_rgph2024", "crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "zone_id", "type": "string", "unit": "-", "key": true, "example_value": "TUN_DELEG_101"},
+        {"name": "year", "type": "int", "unit": "year", "key": true, "example_value": 2026},
+        {"name": "pen_max", "type": "float", "unit": "share [0,1]", "example_value": 0.3},
+        {"name": "p_d", "type": "float", "unit": "-", "example_value": 0.5},
+        {"name": "q_d", "type": "float", "unit": "-", "example_value": 2.0},
+        {"name": "gamma", "type": "float", "unit": "-", "example_value": 1.0},
+        {"name": "current_pen", "type": "float", "unit": "share [0,1]", "example_value": 0.05}
+      ],
+      "constraints": ["current_pen <= pen_max <= 1"]
+    },
+    "commercial_pricing": {
+      "description": "M6 pricing inputs (retain Module6_Tarification.pdf equations exactly).",
+      "grain": "zone_id x product_id x week_id x option_o",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda", "ins_rgph2024"],
+      "placeholder": true,
+      "fields": [
+        {"name": "zone_id", "type": "string", "unit": "-", "key": true, "example_value": "TUN_DELEG_101"},
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "week_id", "type": "string", "unit": "YYYY-Www", "key": true, "example_value": "2026-W03"},
+        {"name": "option_o", "type": "string", "unit": "-", "key": true, "example_value": "O1"},
+        {"name": "delay_days", "type": "int", "unit": "days", "example_value": 1},
+        {"name": "fee_tnd", "type": "float", "unit": "TND", "example_value": 0.0},
+        {"name": "commission_level", "type": "string", "unit": "-", "example_value": "C0"},
+        {"name": "discount_level", "type": "string", "unit": "-", "example_value": "D0"},
+        {"name": "demand_kg", "type": "float", "unit": "kg", "example_value": 0.0},
+        {"name": "capacity_kg", "type": "float", "unit": "kg", "example_value": 0.0},
+        {"name": "c_log_tnd", "type": "float", "unit": "TND", "example_value": 0.0},
+        {"name": "kg_per_order_p", "type": "float", "unit": "kg", "example_value": 0.0},
+        {"name": "price_tnd_per_kg", "type": "float", "unit": "TND/kg", "example_value": 0.0}
+      ]
+    },
+    "expiry_inputs": {
+      "description": "Near-expiry quantities and penalties (M6); populated from M3 lots once M3 is specified.",
+      "grain": "product_id x week_id",
+      "provenance_tag": "[T]",
+      "required": true,
+      "source_ids": ["crda"],
+      "placeholder": true,
+      "fields": [
+        {"name": "product_id", "type": "string", "unit": "-", "key": true, "example_value": "PINHAL"},
+        {"name": "week_id", "type": "string", "unit": "YYYY-Www", "key": true, "example_value": "2026-W03"},
+        {"name": "near_expiry_kg_E", "type": "float", "unit": "kg", "example_value": 0.0},
+        {"name": "expiry_penalty_psi", "type": "float", "unit": "TND/kg", "example_value": 0.0}
+      ]
+    }
+  }
+}

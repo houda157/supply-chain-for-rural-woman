@@ -1,0 +1,46 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "candidate_sites",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "hub_id",
+    "lat",
+    "lon",
+    "build_option",
+    "existing_building_area_m2",
+    "land_cost_tnd",
+    "building_unit_cost_tnd_per_m2",
+    "water_availability",
+    "dist_to_oued_m",
+    "slope_pct_p90",
+    "land_cover_class",
+    "protected_flag",
+    "dist_to_road_m",
+    "access_work_cost_tnd",
+    "electricity_connection_cost_tnd",
+    "source",
+    "date"
+  ],
+  "rows": [
+    {
+      "hub_id": "HUB0001",
+      "lat": 36.5,
+      "lon": 8.8,
+      "build_option": "new_small",
+      "existing_building_area_m2": 0.0,
+      "land_cost_tnd": 0.0,
+      "building_unit_cost_tnd_per_m2": 0.0,
+      "water_availability": true,
+      "dist_to_oued_m": 500.0,
+      "slope_pct_p90": 12.0,
+      "land_cover_class": "PLACEHOLDER",
+      "protected_flag": false,
+      "dist_to_road_m": 150.0,
+      "access_work_cost_tnd": 0.0,
+      "electricity_connection_cost_tnd": 0.0,
+      "source": "PLACEHOLDER",
+      "date": "2026-01-01"
+    }
+  ]
+}

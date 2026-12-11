@@ -1,0 +1,20 @@
+{
+  "_WARNING": "PLACEHOLDER \u2014 NOT REAL DATA. Shapes only. Replace with real [T] values and set is_placeholder=false before any model run.",
+  "dataset": "expiry_inputs",
+  "is_placeholder": true,
+  "provenance_tag": "[T]",
+  "fields": [
+    "product_id",
+    "week_id",
+    "near_expiry_kg_E",
+    "expiry_penalty_psi"
+  ],
+  "rows": [
+    {
+      "product_id": "PINHAL",
+      "week_id": "2026-W03",
+      "near_expiry_kg_E": 0.0,
+      "expiry_penalty_psi": 0.0
+    }
+  ]
+}
