@@ -27,6 +27,8 @@ def build_sfax(d: Path) -> None:
     # (approx. Sfax/Gabès coastline; demo-grade, documented in DATA_TO_PROVIDE).
     caps = pts["lat"].map(lambda la: 10.85 if la > 34.2 else 10.15)
     pts["lon"] = pts[["lon"]].assign(lon=[min(lo, cap) for lo, cap in zip(pts["lon"], caps)])["lon"]
+    from data_regions import ensure_on_land  # DEM land-mask clamp (west until land)
+    pts = ensure_on_land(pts)
     pts["nom"] = [NAMES.get(pid, n) for pid, n in zip(pts["point_id"], pts["nom"])]
     pts.to_csv(d / "points.csv", index=False)
 

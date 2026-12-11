@@ -12,6 +12,8 @@ import random
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from data_gen import PARAMS, PRODUCTS, WEEKS, _km, _w  # noqa: E402
@@ -19,6 +21,51 @@ from data_gen import PARAMS, PRODUCTS, WEEKS, _km, _w  # noqa: E402
 SEASON = {"PR01": [0.6, 1.0, 1.3, 1.3, 1.0, 0.7], "PR02": [1.0, 1.0, 1.1, 1.1, 1.0, 1.0],
           "PR03": [0.8, 0.9, 1.0, 1.2, 1.2, 1.0], "PR04": [0.7, 0.8, 1.0, 1.2, 1.3, 1.3],
           "PR05": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}
+
+_LAND_CACHE: list | None = None
+
+
+def _land_tiles():
+    """Slope rasters as a land mask (sea samples are exactly 0.0)."""
+    global _LAND_CACHE
+    if _LAND_CACHE is None:
+        import rasterio
+
+        root = Path(__file__).resolve().parents[1]
+        _LAND_CACHE = []
+        for p in sorted((root / "data" / "processed" / "tiles").glob("tile_*_*.slope_pct.tif")):
+            ds = rasterio.open(p)
+            _LAND_CACHE.append(ds)
+    return _LAND_CACHE
+
+
+def on_land(lat: float, lon: float) -> bool:
+    """True if the slope raster at (lat, lon) is land (>0); unknown tiles pass."""
+    import numpy as np
+
+    for ds in _land_tiles():
+        if ds.bounds.left <= lon <= ds.bounds.right and ds.bounds.bottom <= lat <= ds.bounds.top:
+            v = float(list(ds.sample([(lon, lat)]))[0][0])
+            return bool(np.isfinite(v) and v > 0)
+    return True
+
+
+def clamp_on_land(lat: float, lon: float) -> tuple[float, float]:
+    """Shift west (~1 km steps, max ~40 km) until on land; deterministic."""
+    for _ in range(40):
+        if on_land(lat, lon):
+            return lat, lon
+        lon -= 0.01
+    return lat, lon
+
+
+def ensure_on_land(pts: pd.DataFrame) -> pd.DataFrame:
+    """Apply clamp_on_land to every row with lat/lon columns (copy returned)."""
+    out = pts.copy()
+    fixed = [clamp_on_land(float(r.lat), float(r.lon)) for r in out.itertuples(index=False)]
+    out["lat"] = [round(a, 5) for a, _ in fixed]
+    out["lon"] = [round(b, 5) for _, b in fixed]
+    return out
 BASE_KG = {"PR01": 50, "PR02": 58, "PR03": 52, "PR04": 30, "PR05": 44}
 COVER = {"PR01": 0.95, "PR02": 0.8, "PR03": 0.8, "PR04": 0.95, "PR05": 0.85}
 SITE_OPTS = {"H01": [("retrofit", 40000, 3500, 4000, 450, 1, 1, 1, 18),
@@ -37,6 +84,7 @@ def build_region(d: Path, *, hub_sites, zones_cueillette, producer_products,
     rnd = random.Random(seed)
     pts, alt = [], {}
     for h, (nom, la, lo, al) in hub_sites.items():
+        la, lo = clamp_on_land(la, lo)
         pts.append([h, "hub", "", nom, la, lo, "", "", 480, 1080, 0, "1;2;3;4;5;6"])
         alt[h] = al
     prods = {}
@@ -48,6 +96,7 @@ def build_region(d: Path, *, hub_sites, zones_cueillette, producer_products,
             n += 1
             pid = f"P{n:03d}"
             lat, lon = la + rnd.uniform(-spread, spread), lo + rnd.uniform(-spread, east)
+            lat, lon = clamp_on_land(lat, lon)
             piste = f in ("F01", "F03") and k == 0
             prods[pid] = (lat, lon, f, producer_products[f], piste)
             alt[pid] = al + rnd.randint(-80, 150)
@@ -63,6 +112,7 @@ def build_region(d: Path, *, hub_sites, zones_cueillette, producer_products,
             cn += 1
             cid = f"C{cn:04d}"
             lat, lon = la + rnd.uniform(-.02, .02), lo + rnd.uniform(-.02, east_c)
+            lat, lon = clamp_on_land(lat, lon)
             sous = "labo" if (z == "Z04" and k == 0) else "marche" if k == 0 else "particulier"
             clients[cid] = (lat, lon, z)
             alt[cid] = 100
