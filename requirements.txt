@@ -2,8 +2,6 @@ gurobipy
 pandas
 pytest
 rich
-streamlit
-streamlit-folium
-folium
-branca
+streamlit>=1.68
+altair
 openpyxl

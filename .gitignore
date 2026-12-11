@@ -39,3 +39,6 @@ Thumbs.db
 
 # Streamlit secrets (CARTO API key)
 .streamlit/secrets.toml
+
+# Local documentation vault (kept out of the repo)
+projet RO v2/

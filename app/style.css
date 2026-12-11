@@ -1,44 +1,55 @@
-/* Jetons de couleur de l'interface R1 (injectés par main.py) */
-:root {
-  --hub-ouvert: #10b981;       /* hub ouvert ; halo à 25 % */
-  --hub-ouvert-halo: #10b98140;
-  --site-non-retenu: #64748b;  /* candidat non retenu, cercle vide */
-  --accent: #2563eb;
-  --alerte: #dc2626;           /* non servi */
-  --attention: #d97706;
-  --texte: #1a1a1a;
-  --ligne: #e3e3e3;
-}
+/* Interface R1 : compléments au thème de .streamlit/config.toml */
+.block-container { padding: 2.2rem 2.4rem 3rem; max-width: 1400px; }
+[data-testid="stMainBlockContainer"] { min-height: 100vh; }
+[data-testid="stHeader"] { background: transparent; }
+h1 { font-weight: 750 !important; letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem !important; } h3 { font-size: 1.3rem !important; }
+h2, h3 { font-weight: 680 !important; letter-spacing: -0.01em; }
+.chapeau { font-size: 1.08rem; line-height: 1.55; color: #4a5a52; max-width: 68ch; margin: -0.4rem 0 1.2rem; }
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stMain"] .st-key-carte-blanche { background: #fff; }
+[data-testid="stMain"] [class*="st-key-sc_"], [data-testid="stMain"] [class*="st-key-mod_"], [data-testid="stMain"] [class*="st-key-bloc_"] { background: #fff; }
+[class*="st-key-sc_"] { transition: border-color .15s, box-shadow .15s; }
+[class*="st-key-sc_"]:hover { border-color: #8fb6a2 !important; box-shadow: 0 4px 16px #17231d14; }
+[data-testid="stElementContainer"]:has(> .stMarkdown style), [data-testid="stElementContainer"]:has(> .stHtml style) { position: absolute; }
+/* bandeau d'accueil */
+.hero { background: #16302a; color: #fff; border-radius: 6px; padding: 2rem 2.2rem; display: grid; grid-template-columns: 1.35fr 1fr; gap: 2.4rem; align-items: center; }
+.hero h1 { color: #fff !important; font-size: 2.3rem !important; line-height: 1.12; padding: 0 !important; margin: 0 0 .7rem !important; }
+.hero p { color: #cfe0d6; font-size: 1.03rem; line-height: 1.55; margin: 0; max-width: 54ch; }
+.hero .barres { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.hero .barres b { display: block; font-weight: 600; margin-bottom: .45rem; color: #fff; }
+.hb { display: grid; grid-template-columns: 11.4em 1fr 3.1em; gap: .7rem; align-items: center; line-height: 1.95; color: #cfe0d6; }
+.hb i { display: block; height: 9px; background: #2a4c42; border-radius: 2px; overflow: hidden; } .hb i u { display: block; height: 100%; background: #8fd0ae; }
+.hb.min { color: #fff; font-weight: 650; } .hb.min i u { background: #f2b04a; } .hb span:last-child { text-align: right; }
+.etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; margin: .4rem 0; }
+.etapes div { color: #4a5a52; font-size: .95rem; line-height: 1.45; } .etapes b { display: block; color: #17231d; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 1.4rem; } .hero h1 { font-size: 1.8rem !important; } .etapes { grid-template-columns: 1fr; gap: .8rem; } }
+[data-testid="stMetric"] { padding-top: .1rem; }
+[data-testid="stMetricLabel"] { color: #4a5a52; }
+[data-testid="stMetricValue"] { font-weight: 680; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
 
-.bandeau-demo {
-  background: #fffbeb;
-  border: 1px solid var(--attention);
-  color: #92400e;
-  border-radius: 6px;
-  padding: 6px 12px;
-  margin-bottom: 0.6rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
+/* cartes de scénario */
+.sc-vignette { background: #eef2ee; aspect-ratio: 440 / 250; border-radius: 3px; overflow: hidden; line-height: 0; }
+.sc-vignette img { width: 100%; height: auto; display: block; }
+.sc-titre { display: flex; gap: .6rem; align-items: baseline; margin: .85rem 0 .25rem; font-size: 1.15rem; font-weight: 700; color: #17231d; line-height: 1.25; }
+.sc-num { color: #1d6b4f; font-variant-numeric: tabular-nums; }
+.sc-resume { display: block; color: #4a5a52; font-size: .93rem; line-height: 1.45; min-height: 4.6em; }
+.sc-chiffres { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; border-top: 1px solid #dbe1dc; margin-top: .7rem; padding-top: .7rem; }
+.sc-lab { color: #5d6b64; font-size: .8rem; }
+.sc-val { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; color: #17231d; }
+.sc-delta { font-size: .82rem; color: #5d6b64; }
+.sc-delta.pire { color: #b42318; font-weight: 600; }
+.sc-delta.mieux { color: #1d6b4f; font-weight: 600; }
+.sem { display: grid; grid-template-columns: 2.6rem 1fr 2.8rem; gap: .4rem; align-items: center; font-size: .8rem; color: #4a5a52; line-height: 1.65; font-variant-numeric: tabular-nums; }
+.sem i { display: block; height: 8px; background: #e2e8e3; border-radius: 2px; position: relative; }
+.sem i b { position: absolute; inset: 0 auto 0 0; background: #1d6b4f; border-radius: 2px; }
+.sem i u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #17231d; }
+.sem span:last-child { text-align: right; }
 
-.puce {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border: 1px solid;
-  border-radius: 999px;
-  padding: 1px 9px;
-}
-
-.source {
-  margin-top: 0.6rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--ligne);
-  color: var(--site-non-retenu);
-  font-size: 0.75rem;
-}
-
-[data-testid="stMetricValue"] { color: var(--texte); font-size: 1.35rem; }
-[data-testid="stMetricLabel"] { color: var(--site-non-retenu); }
-h1, h2, h3 { color: var(--texte); }
+.constat { border-left: 3px solid #1d6b4f; padding: .15rem 0 .15rem .9rem; margin: .7rem 0; font-size: 1.02rem; line-height: 1.5; max-width: 62ch; color: #17231d; }
+.constat.prudence { border-color: #b7791f; color: #4a5a52; font-size: .94rem; }
+.demo { font-size: .8rem; line-height: 1.45; color: #b9cfc3; border-top: 1px solid #34564b; padding-top: .7rem; margin-top: .6rem; }
+@media (max-width: 900px) { .block-container { padding: 2.6rem 1rem 2rem; } .sc-resume { min-height: 0; } }
+[data-testid="stMain"] [data-testid="stCaptionContainer"], [data-testid="stMain"] [data-testid="stCaptionContainer"] p { color: #55645c !important; opacity: 1; }
+/* menu replié (téléphone surtout) : le logo blanc serait invisible, et le bouton couvrirait le contenu */
+[data-testid="stHeader"] img { display: none; }
+[data-testid="stAppViewContainer"]:not(:has([data-testid="stSidebar"][aria-expanded="true"])) .block-container { padding-top: 3.2rem !important; }
