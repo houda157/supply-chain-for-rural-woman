@@ -16,9 +16,9 @@ let D = null, args0 = {}, S = {
 const VUES = { tournees: "Tournées", flux: "Poste et transporteurs", att: "Qui dépend de quel hub", secours: "Plan de secours" };
 const OBJ = { hub: "Hubs ouverts", site: "Sites non retenus", productrice: "Productrices", client: "Clients", ns: "Commandes non livrées" };
 const TYPES = { hub: "Hub ouvert", site: "Site candidat non retenu", productrice: "Productrice", client: "Client", tour: "Tournée" };
-const CANAUX = { POSTE: ["La Poste", "#b0246f", "point"], TRANSP: ["Transporteur", "#6a4ce2", "tiret"], LOUAGE: ["Louage entre hubs", "#8a5a00", "point"], NAVETTE: ["Navette entre hubs", "#17231d", "plein"] };
+const CANAUX = { POSTE: ["La Poste", "#b0246f", "point"], TRANSP: ["Transporteur", "#6a4ce2", "tiret"], LOUAGE: ["Louage entre hubs", "#8a5a00", "point"], NAVETTE: ["Navette entre hubs", "#2a1533", "plein"] };
 const R = () => D.runs.find(r => r.id === S.run), W = () => R().sem[S.sem] || { tours: [], flux: [], ns: [], hubs: {} }, P = id => R().points[id];
-const teinte = hub => R().couleurs[hub] || "#8a968f";
+const teinte = hub => R().couleurs[hub] || "#8f8496";
 
 // Lien partageable : l'état est dans l'ancre (#…) de la page, que Streamlit ne lit pas.
 const enTexte = () => {
@@ -49,7 +49,7 @@ const VIDE = { type: "FeatureCollection", features: [] };
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches, duree = reduit ? 0 : 900;
 const styleNu = () => ({ version: 8, sources: {}, layers: [{ id: "fond", type: "background", paint: { "background-color": "#e9eee9" } }] });
 const styleSatellite = () => ({ version: 8, sources: { sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 18, attribution: "Imagerie © Esri" } },
-  layers: [{ id: "fond", type: "background", paint: { "background-color": "#26332c" } }, { id: "sat", type: "raster", source: "sat", paint: { "raster-saturation": -.25, "raster-brightness-max": .9 } }] });
+  layers: [{ id: "fond", type: "background", paint: { "background-color": "#2a1d30" } }, { id: "sat", type: "raster", source: "sat", paint: { "raster-saturation": -.25, "raster-brightness-max": .9 } }] });
 // Teintes du fond « Plan » : mer, forêts et villes lisibles, mais en retrait derrière les données.
 function teinter(st) {
   const c = { background: ["background-color", "#f4f3ee"], water: ["fill-color", "#cbdde4"], park: ["fill-color", "#e3ebdd"], landcover_wood: ["fill-color", "#dbe6d3"], landuse_residential: ["fill-color", "#e9e6de"],
@@ -70,8 +70,11 @@ try {
   throw e;
 }
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-left");
+// Zoom sous la barre d'outils, même colonne : sa hauteur change sur téléphone
+const placerZoom = () => { const o = $("outils"); document.querySelector(".maplibregl-ctrl-top-left").style.top = o.offsetTop + o.offsetHeight + 10 + "px"; };
+new ResizeObserver(placerZoom).observe($("outils"));
+map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 map.on("moveend", memoriser);
 map.on("zoom", () => $("map").classList.toggle("zoom-fin", map.getZoom() >= 10.3));
 map.on("error", e => { if (e.sourceId === "openmaptiles" || e.sourceId === "sat") etatFond(false); });
@@ -139,7 +142,8 @@ function decoder(s) {
 }
 function route(a, b) {
   const k = a + ">" + b;
-  if (R().routier && D.routes[k]) return cacheTrace[k] ||= decoder(D.routes[k]);
+  const kr = (R().tr || "") + k;
+  if (R().routier && D.routes[kr]) return cacheTrace[kr] ||= decoder(D.routes[kr]);
   return P(a) && P(b) ? [P(a).xy, P(b).xy] : [];
 }
 const trace = t => t.pts.slice(1).flatMap((p, i) => route(t.pts[i], p));
@@ -150,15 +154,15 @@ const concerne = t => !S.sel || S.sel.t === "site" || (S.sel.t === "tour" ? S.se
 
 const MAISON = `<path d="M-6.5 1 0 -5.5 6.5 1M-4.5 0V6H4.5V0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
 function icone(t, c, o = {}) {
-  const n = o.taille || 10, m = n / 2, tr = o.q4 ? `stroke="#17231d" stroke-width="2.5"` : `stroke="#fff" stroke-width="1.6"`;
+  const n = o.taille || 10, m = n / 2, tr = o.q4 ? `stroke="#2a1533" stroke-width="2.5"` : `stroke="#fff" stroke-width="1.6"`;
   let f;
   if (t === "hub") {
     const r = m - 3, per = 2 * Math.PI * r, u = o.usage == null ? null : Math.min(1, o.usage);
     f = `<circle cx="${m}" cy="${m}" r="${m}" fill="#fff"/><circle cx="${m}" cy="${m}" r="${r - 3.2}" fill="${c}"/>` +
-      (u == null ? `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#c3ccc6" stroke-width="3" stroke-dasharray="2 3"/>` :
-        `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#dde3de" stroke-width="3.6"/><circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${u > .995 ? "#b42318" : c}" stroke-width="3.6" stroke-dasharray="${u * per} ${per}" transform="rotate(-90 ${m} ${m})"/>`) +
+      (u == null ? `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#cbc1d0" stroke-width="3" stroke-dasharray="2 3"/>` :
+        `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#e4dce7" stroke-width="3.6"/><circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${u > .995 ? "#b42318" : c}" stroke-width="3.6" stroke-dasharray="${u * per} ${per}" transform="rotate(-90 ${m} ${m})"/>`) +
       `<g transform="translate(${m} ${m}) scale(${n / 44})">${MAISON}</g>`;
-  } else if (t === "site") f = `<circle cx="${m}" cy="${m}" r="${m - 1}" fill="#fff" stroke="#66746c" stroke-width="1.8" stroke-dasharray="3 2.2"/><g transform="translate(${m} ${m}) scale(${n / 34})" style="filter:invert(.6)">${MAISON}</g>`;
+  } else if (t === "site") f = `<circle cx="${m}" cy="${m}" r="${m - 1}" fill="#fff" stroke="#6b5f72" stroke-width="1.8" stroke-dasharray="3 2.2"/><g transform="translate(${m} ${m}) scale(${n / 34})" style="filter:invert(.6)">${MAISON}</g>`;
   else if (t === "productrice") f = `<circle cx="${m}" cy="${m}" r="${m - 1}" fill="${o.vide ? "#fff" : c}" ${o.vide ? `stroke="${c}" stroke-width="2.5"` : tr}/>`;
   else f = `<rect x="1" y="1" width="${n - 2}" height="${n - 2}" rx="1.5" fill="${c}" ${tr}/>`;
   const x = o.ns ? `<g transform="translate(${n} 0)"><circle r="6.5" fill="#b42318" stroke="#fff" stroke-width="1.5"/><path d="M-2.4,-2.4l4.8,4.8m0,-4.8l-4.8,4.8" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></g>` : "";
@@ -207,9 +211,9 @@ function dessinerLiens() {
   if (!pret || !map.getSource("liens")) return;
   const F = [], ajout = (co, p) => { if (co.length > 1) F.push({ type: "Feature", properties: { n: F.length + 1, w: 3, g: "plein", ...p }, geometry: { type: "LineString", coordinates: co.map(([a, b]) => [b, a]) } }); };
   const ref = D.runs.find(x => x.id === D.reference);
-  if (S.ref && ref && ref.id !== S.run && ref.sem[S.sem] && S.vue === "tournees") {
+  if (S.ref && ref && ref.id !== S.run && !R().region && ref.sem[S.sem] && S.vue === "tournees") {
     const moi = S.run; S.run = ref.id; // tracés lus dans le run de référence
-    for (const t of toursVisibles()) ajout(trace(t), { c: "#3d4943", w: 2, g: "ref", op: .75 });
+    for (const t of toursVisibles()) ajout(trace(t), { c: "#453a4b", w: 2, g: "ref", op: .75 });
     S.run = moi;
   }
   if (S.vue === "tournees") for (const t of toursVisibles()) {
@@ -217,13 +221,13 @@ function dessinerLiens() {
     ajout(trace(t), { c: teinte(t.hub), w: S.sel && moi && S.sel.t !== "hub" ? 5 : 3.2, op: moi ? jouer : .14, g: t.inst === "collecte" ? "tiret" : "plein", sens: moi && !jeu && t.inst !== "collecte" ? 1 : 0, k: cleTour(t), tip: `${t.inst === "collecte" ? "Collecte" : "Livraison"} · camion ${t.v} · jour ${t.j} · ${t.n} arrêts` });
   }
   if (S.vue === "flux") for (const f of W().flux) {
-    const [n, c, g] = CANAUX[f.type] || [f.type, "#66746c", "plein"];
+    const [n, c, g] = CANAUX[f.type] || [f.type, "#6b5f72", "plein"];
     ajout(route(f.o, f.d), { c, g, w: Math.min(8, 2 + Math.sqrt(f.kg) / 3), sens: g === "plein" ? 1 : 0, tip: `${n} · ${val(f.kg, "kg")}${f.cout != null ? " · " + val(f.cout, "DT") : ""} · vers ${P(f.d).nom}` });
   }
   if (S.vue === "att") for (const [id, p] of Object.entries(R().points)) if (p.hub && S.obj[p.t] && P(p.hub)) ajout([p.xy, P(p.hub).xy], { c: teinte(p.hub), w: 2, g: p.t === "client" ? "tiret" : "plein", op: !S.sel || S.sel.id === id || S.sel.id === p.hub ? .9 : .15 });
   if (S.vue === "secours") for (const [id, hub] of R().secours[S.sec] || []) {
     const p = P(id); if (!p || !hub || !P(hub)) continue;
-    ajout([p.xy, P(hub).xy], { c: hub !== p.hub ? "#17231d" : teinte(hub), w: hub !== p.hub ? 3 : 1.6, tip: `${p.nom} → ${P(hub).nom}${hub !== p.hub ? " (change de hub)" : ""}` });
+    ajout([p.xy, P(hub).xy], { c: hub !== p.hub ? "#2a1533" : teinte(hub), w: hub !== p.hub ? 3 : 1.6, tip: `${p.nom} → ${P(hub).nom}${hub !== p.hub ? " (change de hub)" : ""}` });
   }
   vise = null; map.getSource("liens").setData({ type: "FeatureCollection", features: F });
 }
@@ -234,13 +238,13 @@ const src = t => `<p class="src">Source : ${h(t)}</p>`;
 function legende() {
   const l = (svg, t) => `<div class="leg"><span>${svg}</span><span>${h(t)}</span></div>`;
   const tr = (c, d, w = 3) => `<svg width="28" height="10"><path d="M0,5H28" stroke="${c}" stroke-width="${w}" ${d ? `stroke-dasharray="${d}"` : ""}/></svg>`;
-  let o = l(icone("hub", "#8a968f", { taille: 26, usage: .7 }), "Hub, anneau : capacité utilisée");
-  if (S.vue === "tournees") o += l(tr("#55645c"), "Livraison aux clients") + l(tr("#55645c", "7 5"), "Collecte chez les productrices") + (S.ref && S.run !== D.reference ? l(tr("#3d4943", "2 4", 2), "Tournées de la semaine normale") : "");
-  if (S.vue === "flux") { const u = [...new Set(W().flux.map(f => f.type))]; o += u.length ? u.map(k => l(tr((CANAUX[k] || [])[1] || "#66746c", { point: "1 5", tiret: "7 5" }[(CANAUX[k] || [])[2]]), (CANAUX[k] || [k])[0])).join("") + `<p class="src">Épaisseur : kg envoyés</p>` : `<p class="src">Aucun envoi externe cette semaine.</p>`; }
-  if (S.vue === "att") o += l(tr("#55645c", null, 2), "Productrice") + l(tr("#55645c", "3 5", 2), "Client");
-  if (S.vue === "secours") o += l(tr("#17231d"), "Change de hub") + l(tr("#8a968f", null, 2), "Garde son hub");
-  if (S.obj.productrice) o += l(icone("productrice", "#8a968f", { taille: 14 }), "Productrice (taille : kg vendus)") + l(icone("productrice", "#8a968f", { taille: 14, vide: true }), "Aucune vente") + l(icone("productrice", "#8a968f", { taille: 14, q4: true }), "4x4 obligatoire");
-  if (S.obj.client) o += l(icone("client", "#8a968f", { taille: 13 }), "Client");
+  let o = l(icone("hub", "#8f8496", { taille: 26, usage: .7 }), "Hub, anneau : capacité utilisée");
+  if (S.vue === "tournees") o += l(tr("#655770"), "Livraison aux clients") + l(tr("#655770", "7 5"), "Collecte chez les productrices") + (S.ref && S.run !== D.reference && !R().region ? l(tr("#453a4b", "2 4", 2), "Tournées de la semaine normale") : "");
+  if (S.vue === "flux") { const u = [...new Set(W().flux.map(f => f.type))]; o += u.length ? u.map(k => l(tr((CANAUX[k] || [])[1] || "#6b5f72", { point: "1 5", tiret: "7 5" }[(CANAUX[k] || [])[2]]), (CANAUX[k] || [k])[0])).join("") + `<p class="src">Épaisseur : kg envoyés</p>` : `<p class="src">Aucun envoi externe cette semaine.</p>`; }
+  if (S.vue === "att") o += l(tr("#655770", null, 2), "Productrice") + l(tr("#655770", "3 5", 2), "Client");
+  if (S.vue === "secours") o += l(tr("#2a1533"), "Change de hub") + l(tr("#8f8496", null, 2), "Garde son hub");
+  if (S.obj.productrice) o += l(icone("productrice", "#8f8496", { taille: 14 }), "Productrice (taille : kg vendus)") + l(icone("productrice", "#8f8496", { taille: 14, vide: true }), "Aucune vente") + l(icone("productrice", "#8f8496", { taille: 14, q4: true }), "4x4 obligatoire");
+  if (S.obj.client) o += l(icone("client", "#8f8496", { taille: 13 }), "Client");
   if (S.obj.ns || S.vue === "secours") o += l(`<svg width="14" height="14"><circle cx="7" cy="7" r="6.5" fill="#b42318"/><path d="M4.6,4.6l4.8,4.8m0,-4.8l-4.8,4.8" stroke="#fff" stroke-width="1.9"/></svg>`, S.vue === "secours" ? "Non desservi en secours" : "Commande non livrée");
   return o;
 }
@@ -248,7 +252,7 @@ function dessinerVues() {
   const sec = Object.keys(R().secours);
   $("vues").innerHTML = Object.entries(VUES).map(([k, n]) => `<button data-v="${k}" aria-pressed="${S.vue === k}" ${k === "secours" && !sec.length ? "disabled title='Pas de scénario de secours dans ce run'" : ""}>${n}</button>`).join("");
   $("vues").querySelectorAll("button").forEach(b => b.onclick = () => { arreter(); S.vue = b.dataset.v; if (S.sel?.t === "tour" && S.vue !== "tournees") S.sel = null; rendre(); $("vues").querySelector(`[data-v=${S.vue}]`).focus(); });
-  const peut = S.run !== D.reference && S.vue === "tournees" && D.runs.some(r => r.id === D.reference);
+  const peut = S.run !== D.reference && !R().region && S.vue === "tournees" && D.runs.some(r => r.id === D.reference);
   $("b-ref").disabled = !peut; $("b-ref").setAttribute("aria-pressed", S.ref && peut);
   $("b-3d").setAttribute("aria-pressed", S.rel);
   $("legende").lastElementChild.innerHTML = legende() + `<p class="src">${S.vue === "tournees" || S.vue === "flux" ? (R().routier ? "Tracés : " + h(D.source_routes) + "." : "Tracés à vol d'oiseau : pas de données routières.") : S.vue === "secours" ? `Scénario M1 : ${h(S.sec)}. Analyse seulement.` : ""}</p>`;
@@ -281,7 +285,7 @@ function contenu() {
   const r = R(), w = W();
   if (!S.sel) {
     const b = w.bilan, ref = D.runs.find(x => x.id === D.reference), br = ref && ref.id !== r.id && ref.sem[S.sem] ? ref.sem[S.sem].bilan : null;
-    return `<div class="type"><span>Scénario ${h(r.num)}</span></div><h2>${h(r.titre)}</h2><p>${h(r.resume)}</p><p class="src">Ce qui change : ${h(r.changement)}</p><h3>Semaine ${h(S.sem)}</h3>` +
+    return `<div class="type"><span>Scénario ${h(r.num)}</span></div><h2>${h(r.titre)}</h2><p>${h(r.resume)}</p><p class="src">Ce qui change : ${h(r.changement)}</p>${r.alerte ? `<p class="ecart">${h(r.alerte)}</p>` : ""}<h3>Semaine ${h(S.sem)}</h3>` +
       dl([["Commandes livrées", pct(b?.service)], ...(br ? [["En semaine normale", pct(br.service)]] : []), ["Commandé", val(b?.commande, "kg", 0)], ["Livré", val(b?.livre, "kg", 0)], ["Refusé faute d'offre (M2)", val(b?.m2, "kg", 0)], ["Bloqué au transport (M4)", val(b?.m4, "kg", 0)], ["Coût réel par kg livré", val(b?.cout_kg, "DT", 2)], ["Tournées", String(w.tours.length)]]) +
       `<p class="src">Cliquez sur un hub, une productrice, un client ou une tournée.</p>` + src("commandes, non_servis, cout_reel_points (calcul d'affichage)");
   }
@@ -333,7 +337,7 @@ function rendre() {
   dessinerLiens(); dessinerObjets(); dessinerCalques(); dessinerVues(); dessinerChiffres(); dessinerInsp(); dessinerTemps();
   $("run").value = S.run; memoriser();
 }
-const marges = () => { const l = innerWidth > 900; return { top: 64, bottom: 40, left: l ? 100 : 60, right: l && S.insp ? 350 : 30 }; };
+const marges = () => { const l = innerWidth > 900; return { top: 64, bottom: l && $("legende").open ? $("legende").offsetHeight + 34 : 40, left: l ? 100 : 60, right: l && S.insp ? 350 : 30 }; };
 function cadrer(anime = true) {
   const b = new maplibregl.LngLatBounds(); Object.values(R().points).forEach(p => b.extend([p.xy[1], p.xy[0]]));
   if (!b.isEmpty()) map.fitBounds(b, { padding: marges(), pitch: S.rel ? 58 : 0, bearing: S.rel ? -18 : 0, duration: anime ? duree : 0 });
@@ -396,7 +400,7 @@ $("b-cadre").onclick = () => cadrer();
 $("b-3d").onclick = () => { S.rel = !S.rel; relief(); map.easeTo({ pitch: S.rel ? 58 : 0, bearing: S.rel ? -18 : 0, duration: duree }); memoriser(); };
 $("b-ref").onclick = () => { S.ref = !S.ref; rendre(); };
 $("b-lien").onclick = async () => { memoriser(); const ok = await copier(window.parent.location.href); const s = $("b-lien").lastElementChild; s.textContent = ok ? "Copié" : "Échec"; setTimeout(() => s.textContent = "Lien", 1800); };
-$("run").onchange = e => { arreter(); S.run = e.target.value; garderSel(); rendre(); prevenir(); };
+$("run").onchange = e => { arreter(); const avant = !!R()?.region; S.run = e.target.value; garderSel(); rendre(); if (avant !== !!R().region) cadrer(); prevenir(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("res").hidden) fermerRes(); else if (S.calques) { S.calques = false; dessinerCalques(); $("b-calques").focus(); } else if (S.sel) choisir(null); }
   if (e.key === "/" && !/INPUT|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); } });
 let resultats = [], actif = 0;
@@ -437,11 +441,12 @@ function recevoir(a) {
     if (lien && (S.run !== a.run || +S.sem !== a.semaine)) prevenir();
     return;
   }
+  const region = !!R()?.region;
   if (a.run !== args0.run) S.run = a.run;
   if (a.semaine !== args0.semaine && a.semaine != null) S.sem = String(a.semaine);
   const bouge = a.run !== args0.run || a.semaine !== args0.semaine || JSON.stringify(D) !== JSON.stringify(avant);
   args0 = { run: a.run, semaine: a.semaine };
-  if (bouge) { garderSel(); rendre(); }
+  if (bouge) { garderSel(); rendre(); if (region !== !!R()?.region) cadrer(); }
 }
 window.addEventListener("message", e => { if (e.data && e.data.type === "streamlit:render") recevoir(e.data.args); });
 try { window.parent.addEventListener("resize", hauteur); } catch (e) { /* rien */ }

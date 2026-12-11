@@ -20,30 +20,29 @@ import indicateurs as I
 import scenarios_meta as SM
 
 ICI = Path(__file__).resolve().parent
-TRACES = ICI / "donnees" / "chemins_osm.json"
+TRACES = sorted((ICI / "donnees").glob("chemins_osm*.json"))  # un fichier par région
 # La couleur suit le site, quel que soit le scénario (trois premières : distinctes pour les daltoniens).
 COULEURS_SITES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"]
 
 
 # --------------------------------------------------------------------------- tracés routiers
 @st.cache_data(show_spinner=False)
-def _traces(mtime: float) -> dict:
-    return json.loads(TRACES.read_text(encoding="utf-8"))
+def _traces(chemin: str, mtime: float) -> dict:
+    return json.loads(Path(chemin).read_text(encoding="utf-8"))
 
 
 def traces(run) -> dict:
     """{'A>B': [polyline, km]} si les tracés OSM ont été calculés pour les mêmes points que le run, sinon {}."""
-    if not TRACES.exists():
-        return {}
-    d, xy = _traces(TRACES.stat().st_mtime), I.coords(run)
-    if not xy or any(k not in d["points"] or max(abs(a - b) for a, b in zip(v, d["points"][k])) > 1e-4
-                     for k, v in xy.items()):
-        return {}
-    return d["routes"]
+    xy = I.coords(run)
+    for f in TRACES if xy else []:
+        d = _traces(str(f), f.stat().st_mtime)
+        if all(k in d["points"] and max(abs(a - b) for a, b in zip(v, d["points"][k])) <= 1e-4 for k, v in xy.items()):
+            return d["routes"]
+    return {}
 
 
 def source_traces() -> str:
-    return _traces(TRACES.stat().st_mtime)["source"] if TRACES.exists() else ""
+    return _traces(str(TRACES[0]), TRACES[0].stat().st_mtime)["source"] if TRACES else ""
 
 
 def decoder(s: str) -> list[tuple[float, float]]:
@@ -164,7 +163,7 @@ def donnees_run(run) -> dict:
                       for q in ([r.element_id] if r.type_element == "productrice" else par_zone.get(r.element_id, []))]
     inf = SM.infos(run.name)
     return _net({
-        "id": run.name, "num": inf["num"], "titre": inf["titre"], "resume": inf["resume"],
+        "id": run.name, "num": inf["num"], "titre": inf["titre"], "resume": inf["resume"], "region": bool(inf.get("autre_region")), "alerte": inf.get("alerte"),
         "changement": inf["changement"], "jours": I.jours_ouvres(run), "points": pts,
         "couleurs": couleurs_sites(run),
         "hubs": {r["hub_id"]: {**r, "cout_collecte": I.kpi_valeur(run, "M1", "cout_collecte_estime_kg", None, r["hub_id"])}
@@ -190,7 +189,8 @@ def donnees_carte(noms: tuple[str, ...], signatures: tuple) -> dict:
             if v["hub"]:
                 paires.add(f"{k}>{v['hub']}")
         d["routier"] = bool(tr)
-        routes.update({k: tr[k][0] for k in paires if k in tr})
+        prefixe = d["tr"] = "r:" if d["region"] else ""
+        routes.update({prefixe + k: tr[k][0] for k in paires if k in tr})
         runs.append(d)
     return {"runs": runs, "routes": routes, "source_routes": source_traces(), "reference": SM.REFERENCE}
 
@@ -205,6 +205,12 @@ def afficher(runs: list[Path], run: Path, semaine: int | None, sur_changement=No
 
 
 # --------------------------------------------------------------------------- vignettes
+@st.cache_data(show_spinner=False)
+def _police() -> str:
+    """Figtree gras réduite aux lettres utiles : une image SVG ne peut pas charger la police de la page."""
+    return base64.b64encode((ICI / "static" / "figtree-vignette.woff2").read_bytes()).decode()
+
+
 @st.cache_data(show_spinner=False, max_entries=32)
 def vignette(run: str, signature: tuple, semaine: int, largeur: int = 440, hauteur: int = 250) -> str:
     """Petit plan SVG du run : tournées de la semaine sur les routes, hubs, points et clients non servis."""
@@ -241,14 +247,14 @@ def vignette(run: str, signature: tuple, semaine: int, largeur: int = 440, haute
     ns = {r["point_id"] for r in s["ns"] if r["modules"] != "M2"}  # les refus de M2 touchent presque tous les clients
     for k, v in d["points"].items():
         u, w = px(*v["xy"])
-        c = d["couleurs"].get(v["hub"], "#8a968f")
+        c = d["couleurs"].get(v["hub"], "#8f8496")
         if v["t"] == "hub":
             dessus.append(f"<rect x='{u - 7}' y='{w - 7}' width='14' height='14' fill='{d['couleurs'][k]}' stroke='#fff' "
                           f"stroke-width='2' transform='rotate(45 {u} {w})'/><text x='{u + 13}' y='{w + 4}' font-size='13' "
-                          f"font-weight='700' fill='#17231d' stroke='#eef2ee' stroke-width='3' paint-order='stroke' "
-                          f"font-family='Archivo,sans-serif'>{html.escape(v['nom'].split(' (')[0])}</text>")
+                          f"font-weight='700' fill='#2a1533' stroke='#f5f0f7' stroke-width='3' paint-order='stroke' "
+                          f"font-family='Figtree,sans-serif'>{html.escape(v['nom'].split(' (')[0])}</text>")
         elif v["t"] == "site":
-            ronds.append(f"<rect x='{u - 5}' y='{w - 5}' width='10' height='10' fill='#eef2ee' stroke='#8a968f' "
+            ronds.append(f"<rect x='{u - 5}' y='{w - 5}' width='10' height='10' fill='#f5f0f7' stroke='#8f8496' "
                          f"stroke-width='1.5' transform='rotate(45 {u} {w})'/>")
         elif v["t"] == "productrice":
             ronds.append(f"<circle cx='{u}' cy='{w}' r='3.6' fill='{c}' stroke='#fff'/>")
@@ -259,6 +265,7 @@ def vignette(run: str, signature: tuple, semaine: int, largeur: int = 440, haute
                           f"<path d='M{u - 5},{w - 5}l10,10m0,-10l-10,10' stroke='#b42318' stroke-width='2.5'/>")
     alt = html.escape(f"Plan du scénario {d['titre']}, semaine {semaine}")
     svg = (f"<svg viewBox='0 0 {largeur} {hauteur}' role='img' aria-label=\"{alt}\" xmlns='http://www.w3.org/2000/svg'>"
+            f"<style>@font-face{{font-family:Figtree;src:url(data:font/woff2;base64,{_police()})}}</style>"
             f"{''.join(traits + ronds + dessus)}</svg>")
     # st.html retire les balises svg : on passe par une image.
     return f"<img alt=\"{alt}\" src='data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}'>"
