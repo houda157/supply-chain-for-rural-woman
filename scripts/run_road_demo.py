@@ -33,27 +33,59 @@ def _load_cycle():
     return mod
 
 
-EXTRA_HUBS = {  # more candidate sites on the map (NW towns inside pilot_nw bbox)
+EXTRA_HUBS = {  # fixed first placements (NW towns inside pilot_nw bbox)
     "H06": ("Tabarka", 36.954, 8.758, 10),
     "H07": ("Fernana", 36.651, 8.648, 180),
     "H08": ("Bousalem", 36.614, 8.977, 120),
 }
 
 
-def add_extra_candidate_sites(d: Path) -> None:
+def _extra_placements(n_extra: int, seed: int, existing_coords: dict) -> list[tuple]:
+    """Fixed towns first, then seeded random placements (min separation, on land)."""
+    import random as _random
+
+    from data_regions import clamp_on_land
+
+    placements = [(hid, nom, la, lo) for hid, (nom, la, lo, _a) in EXTRA_HUBS.items()]
+    rng = _random.Random(seed)
+    taken = list(existing_coords.values())
+    hub_nums = [int(i[1:]) for i in existing_coords if len(i) > 1 and i[0] == "H" and i[1:].isdigit()]
+    hub_nums += [int(p[0][1:]) for p in placements]
+    next_num = (max(hub_nums) + 1) if hub_nums else 6
+    attempts = 0
+    while len(placements) < n_extra and attempts < 300:
+        attempts += 1
+        lat, lon = clamp_on_land(rng.uniform(36.25, 36.95), rng.uniform(8.45, 9.15))
+        if any(abs(lat - a) < 0.03 and abs(lon - b) < 0.03 for a, b in taken):
+            continue
+        hid = f"H{next_num:02d}"
+        next_num += 1
+        placements.append((hid, f"Candidate {hid}", round(lat, 5), round(lon, 5)))
+        taken.append((lat, lon))
+    return placements[:n_extra]
+
+
+def add_extra_candidate_sites(d: Path, n_extra: int = 3, seed: int = 7) -> None:
     """Append candidate-only hubs (points + sites + haversine matrix rows).
 
-    Existing producers/clients keep their fixture matrix rows; pairs involving
-    a new hub get town-to-point haversine rows (climb 0: no elevation data).
-    M1 remains free to not open them — they exist so the map shows every
-    candidate the optimiser could have chosen.
+    Placements: the fixed NW towns first, then seeded random placements inside
+    the pilot bbox (on land, min separation). Existing producers/clients keep
+    their fixture matrix rows; pairs involving a new hub get haversine rows
+    (climb 0: no elevation data). M1 remains free to not open them — they exist
+    so the map shows every candidate the optimiser could have chosen.
     """
     import data_gen
 
+    if n_extra <= 0:
+        return
     pts = pd.read_csv(d / "points.csv")
     have = set(pts["point_id"].astype(str))
+    existing_coords = {str(r.point_id): (float(r.lat), float(r.lon))
+                       for r in pts.itertuples(index=False)}
+    placements = _extra_placements(n_extra, seed, existing_coords)
+    placed_ids = {p[0] for p in placements}
     new_rows = [[hid, "hub", "", nom, la, lo, "", "", 480, 1080, 0, "1;2;3;4;5;6"]
-                for hid, (nom, la, lo, _alt) in EXTRA_HUBS.items() if hid not in have]
+                for hid, nom, la, lo in placements if hid not in have]
     if new_rows:
         pts = pd.concat([pts, pd.DataFrame(new_rows, columns=pts.columns)], ignore_index=True)
         pts.to_csv(d / "points.csv", index=False)
@@ -61,7 +93,7 @@ def add_extra_candidate_sites(d: Path) -> None:
     sites = pd.read_csv(d / "sites_hubs.csv")
     have_hubs = set(sites["hub_id"].astype(str))
     srows = []
-    for hid in EXTRA_HUBS:
+    for hid, *_rest in placements:
         if hid in have_hubs:
             continue
         for opt, capex, opex, stock, trait in (("retrofit", 35000, 3000, 3500, 400),
@@ -77,11 +109,11 @@ def add_extra_candidate_sites(d: Path) -> None:
                   zip(mat["from_id"], mat["to_id"], mat["type_vehicule"])}
     coords = {str(r.point_id): (float(r.lat), float(r.lon)) for r in pts.itertuples(index=False)}
     mrows = []
-    for hid, (_nom, _la, _lo, _alt) in EXTRA_HUBS.items():
+    for hid, _nom, _la, _lo in placements:
         for other, cb in coords.items():
             if other == hid:
                 continue
-            if other in EXTRA_HUBS and hid > other:
+            if other in placed_ids and hid > other:
                 continue  # both directions already added from the smaller hub id
             for a, b in ((hid, other), (other, hid)):
                 km = data_gen._km(coords[a], coords[b])
@@ -127,10 +159,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--graph", default=str(ROOT / "data" / "processed" / "tiles" / "pilot_nw.graphml"))
     ap.add_argument("--weeks", type=int, default=3)
     ap.add_argument("--max-snap-m", type=float, default=5000.0)
-    ap.add_argument("--no-extra-hubs", action="store_true",
-                    help="do not add candidate-only hubs H06-H08 (default: added; "
-                         "vault M1 now retries unfiltered if sparsification "
-                         "makes it infeasible)")
+    ap.add_argument("--extra-hubs", type=int, default=3,
+                    help="candidate-only hubs to add (fixed towns first, then seeded "
+                         "random placements); 0 disables")
+    ap.add_argument("--seed", type=int, default=7, help="seed for random placements")
+    ap.add_argument("--open-hubs", type=int, default=None,
+                    help="override parametres n_max_hubs (max opened hubs in M1)")
     a = ap.parse_args(argv)
 
     d = Path(a.data_dir)
@@ -148,8 +182,12 @@ def main(argv: list[str] | None = None) -> int:
     from src.m6_tarification import run_M6
 
     data_gen.build_rich(d)
-    if not a.no_extra_hubs:
-        add_extra_candidate_sites(d)
+    if a.extra_hubs > 0:
+        add_extra_candidate_sites(d, n_extra=a.extra_hubs, seed=a.seed)
+    if a.open_hubs is not None:
+        par = rcyc.read(d, "parametres.csv")
+        par.loc[par["cle"] == "n_max_hubs", "valeur"] = str(a.open_hubs)
+        par.to_csv(d / "parametres.csv", index=False)
     road_report = install_real_roads(d, a.graph, rcyc)
     print(f"road layer: snapped {len(road_report['snapped'])}/{road_report['points']} points, "
           f"unsnapped={road_report['unsnapped']}, "

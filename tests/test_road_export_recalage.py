@@ -138,6 +138,20 @@ def test_extra_candidate_sites_added(tmp_path):
     assert ((mat["from_id"] == "H06") & (mat["type_vehicule"] == "camionnette")).sum() >= 30
     dup = mat.duplicated(subset=["from_id", "to_id", "type_vehicule"])
     assert not dup.any(), mat[dup].head()
+    # random placements extend the fixed towns, seeded and on land
+    mod.add_extra_candidate_sites(d, n_extra=6, seed=42)
+    pts2 = pd.read_csv(d / "points.csv")
+    hub_ids = sorted(set(pts2.loc[pts2["type_point"] == "hub", "point_id"].astype(str)))
+    assert len(hub_ids) >= 11  # 5 rich + H06-H08 towns + 3 random (H09-H11)
+    # fresh single-call random placement: ids unique, no duplicate site keys
+    d2 = tmp_path / "d2"
+    d2.mkdir()
+    data_gen.build_rich(d2)
+    mod.add_extra_candidate_sites(d2, n_extra=6, seed=42)
+    sites2 = pd.read_csv(d2 / "sites_hubs.csv")
+    assert not sites2.duplicated(subset=["hub_id", "option_construction"]).any()
+    pts2 = pd.read_csv(d2 / "points.csv")
+    assert {"H09", "H10", "H11"} <= set(pts2.loc[pts2["type_point"] == "hub", "point_id"].astype(str))
 
 
 def test_m1_with_extra_hubs_solves_via_unfiltered_retry(tmp_path):

@@ -494,6 +494,13 @@
       "owner": "R3",
       "source": "[A] synthetic demo",
       "description": "Loop convergence tolerance on corrected costs."
+    },
+    "n_extra_candidate_hubs": {
+      "value": 3,
+      "unit": "count",
+      "owner": "R2 demo generator",
+      "source": "[A] demo (--extra-hubs in run_road_demo.py)",
+      "description": "Candidate-only hubs added before M1 (fixed NW towns first, then seeded random placements on land). 0 disables. Opened-hub cap is the separate n_max_hubs parameter."
     }
   }
 }
