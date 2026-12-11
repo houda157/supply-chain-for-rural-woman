@@ -96,4 +96,18 @@ if report["status_name"] == "INFEASIBLE":
 
 `Phase 0 scaffold (done) → 1 road/GIS + real data ingestion → 2 M1 (done) → 3 M2 (done) → 4 M3 schema → 5 M6 → 6 M4 → 7 M5 → 8 feedback loop → 9 QA`.
 
-**M3 is blocked** on the team's objective/lot/expiry spec (maths §5, §11); only its schema and stock-conservation checks are implemented.
+**M3 is blocked** on the team's objective/lot/expiry spec (maths §5, §11); **M3 status (updated):** the team's rolling-horizon MILP (`m3_stock_tampon.py`) is implemented and merged (decision D3 in `docs/TEAM_MODULES_AUDIT.md`); the maths §5 interface remains the contract it must satisfy.
+
+## Download data & check (one command)
+
+```powershell
+git clone https://github.com/houda157/supply-chain-for-rural-woman.git
+cd supply-chain-for-rural-woman
+powershell -File scripts\setup_and_check.ps1                 # pull + verify tracked data + fast tests
+powershell -File scripts\setup_and_check.ps1 -DownloadHeavy  # + OSM PBF download/rebuild if missing
+powershell -File scripts\setup_and_check.ps1 -FullDemo       # + unified final demo (2 weeks)
+```
+
+Tracked in git: synthetic demo inputs (`data/synthetic_tunisia_2026/`), demo outputs, processed grid/M1 tables and the WorldPop raster. Not in git (regenerable, several files exceed GitHub's 100 MB limit): road-graph tiles, slope rasters, OSM GPKG — the script prints the exact rebuild commands. Parameters live in one explained file: `config/parameters.json` (edit a `value`, re-run).
+
+Scenario excursions (vault stack, terminal viewer): `python scenarios\01_baseline.py` … `08_fairness_weight.py` (~15 s each); Streamlit UI (map + scenarios): `streamlit run app/main.py` (r1-interface) or `dashboard/app.py` (canonical outputs).

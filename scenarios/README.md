@@ -11,6 +11,8 @@ Run any of them from the repo root and watch M1 → M6 solve in the terminal
 | `python scenarios/04_hub_processing_bottleneck.py` | hubs process 60 % of nominal | only M4 checks processing: shadow price + unserved |
 | `python scenarios/05_fleet_breakdown.py` | busiest hub has no vehicle in week 1 | unserved in week 1, recovery in week 2 |
 | `python scenarios/06_demand_surge.py` | demand × 1.8 in weeks 2–3 | M2 shortfall, M6 price reaction |
+| `python scenarios/07_dry_year.py` | supply + quotas × 0.6 in weeks 2–3 | M2 shortfall, fairness under scarcity, M3 deposits shrink |
+| `python scenarios/08_fairness_weight.py` | strong equity weight, `s_max=0.4` | cost vs fairness trade-off against scenario 01 |
 
 Each panel shows `IN` files, `OUT` files and what the optimiser decided. Between M3 and M6 you also
 see the **M4 ↔ M5 loop**: M5 reports stops it cannot serve, the loop forbids the own fleet there,
