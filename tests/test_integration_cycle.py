@@ -17,3 +17,12 @@ def test_cycle_is_coherent(tmp_path, monkeypatch, extra):
     argv = ["run_demo_cycle", "--data-dir", str(tmp_path / "d"), "--weeks", "3"]
     monkeypatch.setattr(sys, "argv", argv + (["--set"] + extra if extra else []))
     assert mod.main() == 0
+
+
+def test_scenario_data_set_with_r3_loop(tmp_path):
+    """The rich scenario data (17 producers, 5 hubs, 5 products) through M1 -> M6 with the M4<->M5 loop."""
+    sys.path[:0] = [str(SCRIPT.parent), str(SCRIPT.parents[1] / "scenarios")]
+    import data_gen
+    import run_demo_cycle as cyc
+    problems = cyc.run_cycle(tmp_path / "d", 2, {"horizon_M3_semaines": 2}, build=data_gen.build_rich)
+    assert problems == []
