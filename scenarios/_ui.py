@@ -6,6 +6,7 @@ Needs `rich` (pip install rich) and gurobipy. Data is the demo set of scripts/ru
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -250,7 +251,7 @@ def run_scenario(title: str, story: str, changes: list[str], *, over: dict | Non
                  weeks: int = 3, detail_week: int = 1, build=None, modules: tuple = ("M1", "M2", "M3", "M4", "M5", "M6")) -> int:
     con.print(Panel(Group(Text(story), Text(""), *[Text(f"• {c}", style="bold yellow") for c in changes]),
                     title=f"[bold]{title}[/]", border_style="white", box=box.DOUBLE, padding=(1, 2)))
-    d = Path(tempfile.mkdtemp(prefix="scenario_"))
+    d = Path(os.environ["PROJETRO_RUN_DIR"]) if os.environ.get("PROJETRO_RUN_DIR") else Path(tempfile.mkdtemp(prefix="scenario_"))
 
     def observe(ev, name, t, dd):
         if ev != "after" or not (t == detail_week or name == "M1"):

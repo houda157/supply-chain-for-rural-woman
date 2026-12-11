@@ -36,3 +36,6 @@ runs/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Streamlit secrets (CARTO API key)
+.streamlit/secrets.toml

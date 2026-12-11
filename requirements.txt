@@ -1,3 +1,9 @@
 gurobipy
 pandas
-pytestrich
+pytest
+rich
+streamlit
+streamlit-folium
+folium
+branca
+openpyxl

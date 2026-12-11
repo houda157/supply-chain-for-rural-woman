@@ -1,0 +1,44 @@
+/* Jetons de couleur de l'interface R1 (injectés par main.py) */
+:root {
+  --hub-ouvert: #10b981;       /* hub ouvert ; halo à 25 % */
+  --hub-ouvert-halo: #10b98140;
+  --site-non-retenu: #64748b;  /* candidat non retenu, cercle vide */
+  --accent: #2563eb;
+  --alerte: #dc2626;           /* non servi */
+  --attention: #d97706;
+  --texte: #1a1a1a;
+  --ligne: #e3e3e3;
+}
+
+.bandeau-demo {
+  background: #fffbeb;
+  border: 1px solid var(--attention);
+  color: #92400e;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.puce {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid;
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+
+.source {
+  margin-top: 0.6rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--ligne);
+  color: var(--site-non-retenu);
+  font-size: 0.75rem;
+}
+
+[data-testid="stMetricValue"] { color: var(--texte); font-size: 1.35rem; }
+[data-testid="stMetricLabel"] { color: var(--site-non-retenu); }
+h1, h2, h3 { color: var(--texte); }
