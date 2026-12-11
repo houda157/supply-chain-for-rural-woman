@@ -50,8 +50,8 @@ def fmt(v, unite: str = "", pct: bool = False, dec: int = 1) -> str:
     if f is None:
         return INDISPONIBLE
     if pct:
-        return f"{f:.0%}"
-    s = f"{f:,.{dec}f}".replace(",", " ")
+        return f"{f:.0%}".replace("%", " %")
+    s = f"{f:,.{dec}f}".replace(",", " ").replace(".", ",")
     return f"{s} {unite}".strip()
 
 
@@ -624,3 +624,45 @@ def comparaison(runs: list[Path]) -> pd.DataFrame:
             row[f"{nom} · total"] = fmt(tot, pct=pct, dec=0) + (" (moy.)" if pct else "")
         lignes.append(row)
     return pd.DataFrame(lignes).set_index("indicateur")
+
+
+# --------------------------------------------------------------------------- bilan d'un run
+def bilan_hebdo(run) -> pd.DataFrame:
+    """Calcul d'affichage, une ligne par semaine : où vont les kg commandés, et le coût réel.
+
+    commande = commandes.csv ; m2, m4, m5 = kg de commandes non servis par module (dépôts-ventes exclus) ;
+    livre = commande − m2 − m4 − m5 ; cout = canaux externes + coût réel des tournées (définition de la
+    boucle M4 ↔ M5, sans pénalité). Vide si un fichier manque : rien n'est remplacé par 0."""
+    noms = (F.COMMANDES, F.NON_SERVIS_M2, F.NON_SERVIS_M4, F.NON_SERVIS_M5, F.CANAUX_EXTERNES, F.COUT_REEL_POINTS)
+    if not all(F.existe(run, n) for n in noms):
+        return pd.DataFrame()
+    cmd, n2, n4, n5, ce, cr = (F.lire(run, n) for n in noms)
+
+    def par_semaine(df, col, ids=None):
+        if not _ok(df, "semaine", col):
+            return pd.Series(dtype=float)
+        if ids:
+            df = df[~df[ids].astype(str).str.startswith("DEPOT-")]
+        return pd.to_numeric(df[col], errors="coerce").groupby(df["semaine"].astype(int)).sum()
+
+    b = pd.DataFrame({"commande": par_semaine(cmd, "quantite_kg")})
+    for k, (df, col, ids) in {"m2": (n2, "kg_non_servis", "commande_id"), "m4": (n4, "kg_non_servis", "commande_id"),
+                              "m5": (n5, "quantite_kg", "commande_ids")}.items():
+        b[k] = par_semaine(df, col, ids).reindex(b.index).fillna(0.0)
+    b["livre"] = (b["commande"] - b["m2"] - b["m4"] - b["m5"]).clip(lower=0)
+    b["service"] = b["livre"] / b["commande"]
+    b["accepte"] = 1 - b["m2"] / b["commande"]
+    b["cout"] = par_semaine(ce, "cout_dt").add(par_semaine(cr, "cout_detour_dt"), fill_value=0).reindex(b.index)
+    b["cout_kg"] = (b["cout"] / b["livre"]).where(b["livre"] > 0)
+    b.index.name = "semaine"
+    return b
+
+
+def bilan(run) -> dict:
+    """Totaux de bilan_hebdo sur les semaines du run ; {} si indisponible."""
+    b = bilan_hebdo(run)
+    if b.empty:
+        return {}
+    s = b[["commande", "m2", "m4", "m5", "livre", "cout"]].sum()
+    return {**s.to_dict(), "service": s["livre"] / s["commande"] if s["commande"] else None,
+            "cout_kg": s["cout"] / s["livre"] if s["livre"] else None, "perdu": s["commande"] - s["livre"]}
