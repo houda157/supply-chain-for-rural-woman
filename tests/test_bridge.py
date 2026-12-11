@@ -89,3 +89,71 @@ def test_allocations_round_trip_and_stock_skip():
         "classe_age": 3, "quantite_kg": 5.0}])], ignore_index=True)
     back2, warns2 = vault_affectations_to_canonical(mixed, wm)
     assert len(back2) == 1 and any("stock" in w for w in warns2)
+
+
+def test_vault_inputs_to_canonical():
+    from projetro.common.bridge import (
+        vault_commandes_to_canonical, vault_offres_to_canonical,
+        vault_quotas_to_canonical)
+    wm = WeekMap.from_ordered(["2026-W01"])
+    offres = pd.DataFrame([{"productrice_id": "P1", "produit_id": "PR01",
+                            "semaine": 1, "kg_declares": 20.0},
+                           {"productrice_id": "P4", "produit_id": "PR02",
+                            "semaine": 1, "kg_declares": 30.0}])
+    grades = pd.DataFrame([{"productrice_id": "P1", "produit_id": "PR01", "grade": 3},
+                           {"productrice_id": "P4", "produit_id": "PR02", "grade": 2}])
+    offers, grades_d = vault_offres_to_canonical(offres, grades, wm)
+    assert offers[("P1", "PR01", "2026-W01")] == 20.0
+    assert grades_d[("P1", "PR01")] == "A" and grades_d[("P4", "PR02")] == "B"
+
+    commandes = pd.DataFrame([
+        {"commande_id": "GRP001", "type_commande": "groupee", "client_id": "C0003",
+         "zone_id": "Z01", "produit_id": "PR02", "quantite_kg": 50.0, "semaine": 1,
+         "jour_commande": 1, "delai_max_jours": 3, "grade_min": 3},
+        {"commande_id": "CMD00001", "type_commande": "individuelle", "client_id": "C0001",
+         "zone_id": "Z01", "produit_id": "PR01", "quantite_kg": 5.0, "semaine": 1,
+         "jour_commande": 1, "delai_max_jours": 2, "grade_min": 1}])
+    orders = vault_commandes_to_canonical(commandes, wm, price_by_product={"PR02": 40.0})
+    assert orders["GRP001"]["apply_share_cap"] is True
+    assert orders["CMD00001"]["apply_share_cap"] is False
+    assert orders["GRP001"]["order_price_tnd_per_kg"] == 40.0
+
+    quotas = pd.DataFrame([{"zone_cueillette_id": "F01", "produit_id": "PR01",
+                            "semaine": 1, "quota_kg": 100.0}])
+    quota = vault_quotas_to_canonical(
+        quotas, wm, offers=offers,
+        producer_zone={"P1": "F01", "P4": "F02"})
+    assert quota[("F01", "PR01", "2026-W01")] == 100.0
+    assert quota[("F02", "PR02", "2026-W01")] == 30.0  # fini: neutral cap = declared
+
+
+def test_canonical_solution_to_vault_files():
+    from projetro.common.bridge import canonical_solution_to_vault_files
+    from projetro.m2.inputs import M2Inputs
+    wm = WeekMap.from_ordered(["2026-W01"])
+    inp = M2Inputs(
+        offers={("P1", "PR01", "2026-W01"): 20.0, ("P2", "PR01", "2026-W01"): 20.0},
+        orders={"C1": {"product_id": "PR01", "zone_id": "Z01", "quantity_kg": 30.0,
+                       "deadline_week_id": "2026-W01", "min_grade": "B"}},
+        producer_zone={"P1": "F01", "P2": "F01"},
+        producer_hub={"P1": "H01", "P2": "H01"},
+        grades={("P1", "PR01"): "A", ("P2", "PR01"): "A"},
+        alloc_cost={("P1", "PR01", "2026-W01"): 0.5, ("P2", "PR01", "2026-W01"): 0.5},
+        quota={("F01", "PR01", "2026-W01"): 100.0},
+        open_hubs={"H01"}, periods=["2026-W01"], params={})
+    solution = {
+        "allocations": [{"producer_id": "P1", "order_id": "C1", "product_id": "PR01",
+                         "week_id": "2026-W01", "allocated_kg": 10.0}],
+        "order_summary": [{"order_id": "C1", "unserved_kg": 20.0}],
+        "fairness_rates": [{"product_id": "PR01", "alpha_eq": 0.5}],
+        "kpis": {"served_kg": 10.0, "unserved_kg": 20.0},
+        "_math": {"total_cost_tnd": 5.0},
+    }
+    files = canonical_solution_to_vault_files(solution, inp, wm, producer_zone=inp.producer_zone)
+    assert set(files) == {"affectations_M2.csv", "offre_restante.csv",
+                          "quota_restant.csv", "non_servis_M2.csv", "kpi_M2.csv"}
+    assert files["affectations_M2.csv"].iloc[0]["quantite_kg"] == 10.0
+    rest = files["offre_restante.csv"].set_index("productrice_id")["kg_restant"]
+    assert rest["P1"] == 10.0 and rest["P2"] == 20.0
+    assert files["quota_restant.csv"].iloc[0]["quota_restant_kg"] == 90.0
+    assert files["non_servis_M2.csv"].iloc[0]["raison"] == "offre_insuffisante"

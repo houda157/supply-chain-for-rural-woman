@@ -281,3 +281,196 @@ def vault_affectations_to_canonical(
             f"bridge: skipped {skipped_stock} hub-stock allocation(s); "
             "canonical M2 sources are producers only (maths §4)")
     return rows, warnings
+
+
+# --- vault -> canonical M2 inputs (final-demo direction) ----------------------
+# Inverse of GRADE_RANK_DEFAULT in projetro.m2.inputs ({"A":3,"B":2,"C":1}).
+GRADE_LABEL_BY_RANK = {3: "A", 2: "B", 1: "C"}
+
+
+def _grade_label(v, label_by_rank: Mapping[int, str]) -> str:
+    try:
+        r = int(float(str(v)))
+    except (TypeError, ValueError):
+        return str(v)  # already a label; package validation will check the rank
+    if r not in label_by_rank:
+        raise ValueError(f"bridge: numeric grade {v!r} has no label in grade map")
+    return str(label_by_rank[r])
+
+
+def vault_offres_to_canonical(
+    offres: pd.DataFrame, grades: pd.DataFrame, week_map: WeekMap, *,
+    label_by_rank: Mapping[int, str] | None = None,
+) -> tuple[dict, dict]:
+    """Vault ``offres.csv`` + ``grades.csv`` -> canonical (offers, grades) dicts."""
+    rank = label_by_rank or GRADE_LABEL_BY_RANK
+    need_o = {"productrice_id", "produit_id", "semaine", "kg_declares"}
+    need_g = {"productrice_id", "produit_id", "grade"}
+    if need_o - set(offres.columns) or need_g - set(grades.columns):
+        raise ValueError("bridge: offres/grades missing required vault columns")
+    offers = {(str(r.productrice_id), str(r.produit_id),
+               week_map.to_week(int(float(r.semaine)))): float(r.kg_declares)
+              for r in offres.itertuples(index=False)}
+    grades_d = {(str(r.productrice_id), str(r.produit_id)): _grade_label(r.grade, rank)
+                for r in grades.itertuples(index=False)}
+    return offers, grades_d
+
+
+def vault_commandes_to_canonical(
+    commandes: pd.DataFrame, week_map: WeekMap, *,
+    price_by_product: Mapping | None = None,
+) -> dict:
+    """Vault ``commandes.csv`` -> canonical orders dict (grouped + individual).
+
+    Individual orders get ``apply_share_cap=False`` (maths M2‑3 caps grouped
+    orders); grouped orders keep the cap. Deadline week is the order week
+    itself (vault orders are placed and due within their week).
+    """
+    need = {"commande_id", "type_commande", "zone_id", "produit_id",
+            "quantite_kg", "semaine", "grade_min"}
+    missing = need - set(commandes.columns)
+    if missing:
+        raise ValueError(f"bridge: commandes missing columns {sorted(missing)}")
+    orders = {}
+    for r in commandes.itertuples(index=False):
+        d = r._asdict()
+        week = week_map.to_week(int(float(d["semaine"])))
+        orders[str(d["commande_id"])] = {
+            "product_id": str(d["produit_id"]),
+            "zone_id": str(d["zone_id"]),
+            "quantity_kg": float(d["quantite_kg"]),
+            "deadline_week_id": week,
+            "min_grade": _grade_label(d["grade_min"], GRADE_LABEL_BY_RANK),
+            "order_price_tnd_per_kg": float(
+                (price_by_product or {}).get(str(d["produit_id"]), 0.0)),
+            "apply_share_cap": str(d.get("type_commande", "groupee")) == "groupee",
+        }
+    return orders
+
+
+def vault_quotas_to_canonical(
+    quotas: pd.DataFrame, week_map: WeekMap, *,
+    offers: Mapping, producer_zone: Mapping,
+) -> dict:
+    """Vault ``quotas.csv`` -> canonical quota dict.
+
+    Vault quotas cover harvest categories (frais/seche) only; finished
+    products are quota-exempt there (Conventions §4.12). For exempt
+    (zone, product, week) combos the cap is set to the summed declared offer
+    of producers in that harvest zone — mathematically non-binding (the
+    per-producer offer caps already bind tighter), never invented supply.
+    """
+    need = {"zone_cueillette_id", "produit_id", "semaine", "quota_kg"}
+    missing = need - set(quotas.columns)
+    if missing:
+        raise ValueError(f"bridge: quotas missing columns {sorted(missing)}")
+    quota = {(str(r.zone_cueillette_id), str(r.produit_id),
+              week_map.to_week(int(float(r.semaine)))): float(r.quota_kg)
+             for r in quotas.itertuples(index=False)}
+    for (i, p, t), q in offers.items():
+        z = str(producer_zone.get(i, "?"))
+        quota.setdefault((z, str(p), str(t)), 0.0)
+        if (z, str(p), str(t)) not in {
+                (str(r.zone_cueillette_id), str(r.produit_id),
+                 week_map.to_week(int(float(r.semaine))))
+                for r in quotas.itertuples(index=False)}:
+            quota[(z, str(p), str(t))] = quota[(z, str(p), str(t))] + float(q)
+    return quota
+
+
+def vault_couts_to_alloc_cost(
+    couts_collecte: pd.DataFrame, week_map: WeekMap,
+    offer_keys: Iterable[tuple[str, str, str]],
+) -> dict:
+    """Vault ``couts_collecte.csv`` -> canonical ``alloc_cost`` dict.
+
+    Collection cost is per producer-week in the vault files and applies to
+    every product that producer offers that week (single cost source).
+    Missing weeks stay missing — package validation then blocks loudly.
+    """
+    need = {"semaine", "productrice_id", "cout_dt_kg"}
+    missing = need - set(couts_collecte.columns)
+    if missing:
+        raise ValueError(f"bridge: couts_collecte missing columns {sorted(missing)}")
+    by_pw = {(str(r.productrice_id), week_map.to_week(int(float(r.semaine)))): float(r.cout_dt_kg)
+             for r in couts_collecte.itertuples(index=False)}
+    return {(i, p, t): by_pw[(i, t)] for (i, p, t) in offer_keys if (i, t) in by_pw}
+
+
+def canonical_solution_to_vault_files(
+    solution: Mapping, inp, week_map: WeekMap, *,
+    producer_zone: Mapping,
+) -> dict[str, pd.DataFrame]:
+    """Package M2 solution + inputs -> the five vault ``*_M2`` output tables.
+
+    ``offre_restante``/``quota_restant`` are the sequential ledger M3 reads;
+    ``non_servis_M2.raison`` is derived from actual eligibility (any eligible
+    triple for the order ⇒ ``offre_insuffisante``, else
+    ``aucune_source_eligible``), never invented.
+    """
+    from projetro.m2.inputs import eligible_allocations  # local: avoid cycle
+
+    elig_orders = {c for (_i, c, _t) in eligible_allocations(inp)}
+    affectations = canonical_allocations_to_vault(
+        solution["allocations"], week_map, inp.producer_hub)
+
+    alloc_by_offer: dict[tuple[str, str, str], float] = {}
+    alloc_by_quota: dict[tuple[str, str, str], float] = {}
+    for a in solution["allocations"]:
+        k = (str(a["producer_id"]), str(a["product_id"]), str(a["week_id"]))
+        alloc_by_offer[k] = alloc_by_offer.get(k, 0.0) + float(a["allocated_kg"])
+        qk = (str(producer_zone.get(a["producer_id"], "?")),
+              str(a["product_id"]), str(a["week_id"]))
+        alloc_by_quota[qk] = alloc_by_quota.get(qk, 0.0) + float(a["allocated_kg"])
+
+    offre_rows = [{
+        "semaine": week_map.to_semaine(t), "productrice_id": i,
+        "produit_id": p, "kg_restant": max(0.0, float(q) - alloc_by_offer.get((i, p, t), 0.0)),
+    } for (i, p, t), q in sorted(inp.offers.items())]
+
+    quota_rows = []
+    for (z, p, t), cap in sorted(inp.quota.items()):
+        rest = float(cap) - alloc_by_quota.get((z, p, t), 0.0) \
+            - float(inp.reserve_m3.get((z, p, t), 0.0))
+        quota_rows.append({
+            "semaine": week_map.to_semaine(t), "zone_cueillette_id": z,
+            "produit_id": p, "quota_restant_kg": max(0.0, rest)})
+
+    ns_rows = []
+    for o in solution["order_summary"]:
+        if float(o["unserved_kg"]) <= 1e-9:
+            continue
+        ns_rows.append({
+            "semaine": week_map.to_semaine(str(inp.orders[o["order_id"]]["deadline_week_id"])),
+            "commande_id": str(o["order_id"]),
+            "kg_non_servis": float(o["unserved_kg"]),
+            "raison": ("offre_insuffisante" if o["order_id"] in elig_orders
+                       else "aucune_source_eligible")})
+
+    kpis = solution.get("kpis", {})
+    math = solution.get("_math", {}) if isinstance(solution, Mapping) else {}
+    # Vault KPIs are per-semaine; the final demo solves one week at a time.
+    # Multi-period solutions attribute their totals to the first period.
+    t0 = str(inp.periods[0])
+    kpi_rows = [
+        {"semaine": week_map.to_semaine(t0), "indicateur": "cout_total_dt",
+         "element_id": "", "valeur": float(math.get("total_cost_tnd", 0.0)), "unite": "DT"},
+        {"semaine": week_map.to_semaine(t0), "indicateur": "kg_servi",
+         "element_id": "", "valeur": float(kpis.get("served_kg", 0.0)), "unite": "kg"},
+        {"semaine": week_map.to_semaine(t0), "indicateur": "kg_non_servi",
+         "element_id": "", "valeur": float(kpis.get("unserved_kg", 0.0)), "unite": "kg"},
+    ]
+    for f in solution.get("fairness_rates", []):
+        kpi_rows.append({
+            "semaine": week_map.to_semaine(t0), "indicateur": "alpha_eq",
+            "element_id": str(f["product_id"]),
+            "valeur": float(f["alpha_eq"]), "unite": ""})
+    return {
+        "affectations_M2.csv": affectations,
+        "offre_restante.csv": pd.DataFrame(offre_rows),
+        "quota_restant.csv": pd.DataFrame(quota_rows),
+        "non_servis_M2.csv": pd.DataFrame(
+            ns_rows, columns=["semaine", "commande_id", "kg_non_servis", "raison"]),
+        "kpi_M2.csv": pd.DataFrame(
+            kpi_rows, columns=["semaine", "indicateur", "element_id", "valeur", "unite"]),
+    }

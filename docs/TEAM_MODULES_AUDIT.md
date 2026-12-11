@@ -79,3 +79,18 @@ The vault demo cycle (`scripts/run_demo_cycle.py`) remains the working
 end-to-end M1→M6 proof on vault data; the canonical pipeline
 (`scripts/run_phase1.py --from-data`) remains the maths-§9 path. The bridge is
 the only sanctioned translation between them.
+
+## Final unified demo (`scripts/run_final_demo.py`)
+
+Approved decisions D1–D5 applied: vault files are the operational contract,
+canonical names are the reporting layer; the **package M2 is the sole
+allocator** in the final demo (lexicographic, `s_max=0.40`, `alpha<=1`),
+bridged weekly into vault files (`affectations_M2`, `offre_restante`,
+`quota_restant`, `non_servis_M2`, `kpi_M2`); root weighted M2 is legacy.
+Package M2 now exempts individual orders from the M2‑3 share cap
+(`apply_share_cap`, grouped only per maths §4). One M4↔M5 feedback pass per
+week (`couts_corriges` from M5 real costs, `interdits_flotte` from unserved
+lines), then stock correction 4c, then M6. Verified: `--weeks 4 --scale 4`
+passes with no contract problem; 118 tests green. Physical module moves into
+`src/projetro/m3-m6` were **not** done — locations kept, imports unified
+through the runner/bridge instead (lower risk, same behaviour).
