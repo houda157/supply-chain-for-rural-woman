@@ -83,6 +83,9 @@ Key `compile_params.json` keys the team must fill `[T]` (continued):
 #    from their own shortest-path tree)
 python scripts\build_distance_tables.py
 
+# 1b. real forest / post-office distances (OSM PBF; cached)
+python scripts\build_block_context_osm.py
+
 # 2. E1–E19 → canonical tables (blocks if gaps, never invents)
 python scripts\compile_m1_tables.py
 
@@ -119,16 +122,36 @@ Population here is the **female 15–64 target**, not total population.
 Coverage on the current pack: 264 delegations, 20,415/23,068 grid cells joined
 (392 of the 20,807 populated cells fall outside the generalized ADM2 polygon),
 zone population 4,118,420 vs 4,122,582 national (−0.1%, boundary pixels).
-`block_context.partial.csv` keeps the join but leaves the two distances **empty**
-on purpose. It is not named `block_context.csv`, so the compiler reports the
-table as missing instead of silently treating blank distance as zero.
 
-Still `[T]` / not public: forest distance, La Poste locations, candidate hubs +
-E17 attributes, producer registry, harvest parameters, seasonal/scenario/
-penetration priors, buyer demand, transport quotes, cost parameters. These stay
-listed blockers; the public run is explicitly labelled `official: false`.
+### Real forest / post-office distances (OSM)
 
-## License — the only step left for a real run
+```powershell
+python scripts\build_block_context_osm.py          # cached; add --force to re-extract
+```
+
+Reads the local `tunisia-260925.osm.pbf` (GDAL OSM driver, ODbL) and writes
+`data/processed/m1/block_context.csv` with `dist_to_forest_km`,
+`dist_to_post_km`, plus `dist_to_oued_m` and `inside_forest`:
+
+| layer | features |
+|---|---|
+| forest/wood polygons | 1,167 |
+| post offices (`amenity=post_office`) | 337 |
+| waterways | 8,938 |
+| protected areas | 5 |
+
+Result on the current grid: 20,415 blocks, 12,841 within 7.5 km of a forest
+polygon, 320 inside forest; median distance 4.30 km to forest and 3.91 km to a
+post office. Distances use UTM 32N; a missing layer gives `+inf` (ineligible),
+never 0. OSM forest coverage is real but **incomplete**; this is a public
+baseline (`official: false`), not authoritative DGF data.
+
+Still `[T]`: candidate hub inventory + E17 site attributes, producer registry,
+harvest parameters, seasonal/scenario/penetration priors, buyer demand,
+transport quotes, cost parameters. These stay listed blockers; no synthetic
+value is ever substituted in the real path.
+
+## License + real `[T]` tables — the only steps left
 
 ```powershell
 grbgetkey <YOUR_KEY>                        # once, activates the academic license
@@ -136,11 +159,12 @@ $env:PROJETRO_GUROBI_RESTRICTED="0"         # this shell: allow real-size models
 python scripts\run_m1_end_to_end.py --from-data --run-dir data\outputs\m1
 ```
 
-`setx PROJETRO_GUROBI_RESTRICTED 0` makes it persistent. With data + license in
-place, the one command compiles, builds, solves and writes every §3.7 output.
-The optimizer is checked against the doc: `objective_from_solution` recomputes
-`Fix + Σ prob_s R_s` term by term from the reported output tables and must equal
-Gurobi's objective before results are returned.
+`setx PROJETRO_GUROBI_RESTRICTED 0` makes it persistent. With the real `[T]`
+tables (candidate hubs, registry, harvest/season/scenario/penetration, demand,
+quotes, costs) plus the full license, the one command compiles, builds, solves
+and writes every §3.7 output. The optimizer itself is complete: C1–C13 in
+`src/projetro/m1/model.py` (`build_m1_model`:30, `solve_m1`:370), proven by the
+demo run OPTIMAL 402.931.
 
 ## Honesty rules enforced
 
