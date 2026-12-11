@@ -21,7 +21,7 @@ CMD2 = ("CMD00002", "C0002", "Z02", "PR03", 40, 1, 5)   # P001/H01 -> client du 
 
 
 def build(d, orders=(CMD1,), deposits=(), canal_cap=500.0, veh_cap=100.0, trait_cap=1000.0,
-          interdits=(), poste_cap=None, corriges=()):
+          interdits=(), poste_cap=None, corriges=(), p001_days=DAYS):
     """Écrit toutes les entrées de la semaine 1 dans d. `orders` : commandes servies par la
     productrice P001 (hub H01)."""
     def w(name, cols, rows):
@@ -35,7 +35,7 @@ def build(d, orders=(CMD1,), deposits=(), canal_cap=500.0, veh_cap=100.0, trait_
       [("PR01", "frais"), ("PR02", "seche"), ("PR03", "fini")])
     pts = [("P001", "productrice"), ("P002", "productrice"), ("H01", "hub"), ("H02", "hub"),
            ("C0001", "client"), ("C0002", "client")]
-    w("points.csv", ["point_id", "type_point", "jours_disponibles"], [(p, t, DAYS) for p, t in pts])
+    w("points.csv", ["point_id", "type_point", "jours_disponibles"], [(p, t, p001_days if p == "P001" else DAYS) for p, t in pts])
     w("hubs.csv", ["hub_id", "capacite_traitement_kg_semaine"], [("H01", trait_cap), ("H02", trait_cap)])
     w("affectation_productrices.csv", ["productrice_id", "hub_id"], [("P001", "H01"), ("P002", "H02")])
     w("affectation_zones.csv", ["zone_id", "hub_id"], [("Z01", "H01"), ("Z02", "H02")])
@@ -250,3 +250,18 @@ def test_corrected_cost_changes_choice(tmp_path):
     run_M4(1, tmp_path)
     assert load(tmp_path, "canaux_externes.csv").empty
     assert kpi(tmp_path, "cout_estime_total") == pytest.approx(1.2 * 50)
+
+
+def test_grouped_window_keeps_an_available_day(tmp_path):
+    # P001 n'est visitable que les jours 1, 3, 5 : l'intersection de deux fenêtres qui contiennent
+    # chacune un jour disponible peut n'en contenir aucun (ex. [3,4] ∩ [4,5]) -> pas de regroupement.
+    orders = tuple((f"CMD{i:05d}", "C0001", "Z01", "PR02", 5, j0, dm)
+                   for i, (j0, dm) in enumerate([(1, 3), (2, 3), (2, 4), (3, 2), (1, 5), (3, 3), (2, 2)], 1))
+    build(tmp_path, orders=orders, canal_cap=0, p001_days="1;3;5")
+    run_M4(1, tmp_path)
+    pts = load(tmp_path, "points_M4.csv")
+    col = pts[pts.point_id == "P001"]
+    assert len(col) >= 1
+    for _, r in col.iterrows():
+        assert any(int(r.jour_min) <= d <= int(r.jour_max) for d in (1, 3, 5)), r.to_dict()
+    check_invariants(tmp_path, list(orders))

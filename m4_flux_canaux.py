@@ -414,9 +414,11 @@ def _solve(inp) -> SimpleNamespace:
 # --------------------------------------------------------------------------- #
 # Post-traitement : arrêts pour M5, canaux, non servis, KPI
 # --------------------------------------------------------------------------- #
-def _group(legs: list) -> list:
+def _group(legs: list, points: dict) -> list:
     """Regroupement glouton (3.6.3) : par (point, type, hub, produit), tri par jour_max puis
-    jour_min ; un groupe s'agrandit tant que l'intersection des fenêtres reste non vide."""
+    jour_min ; un groupe s'agrandit tant que l'intersection des fenêtres contient un jour de
+    `jours_disponibles` du point (garantie du catalogue : une intersection non vide mais sans
+    jour disponible rendrait l'arrêt infaisable pour M5), sinon on ouvre un nouveau groupe."""
     by_key = defaultdict(list)
     for lg in legs:
         by_key[(lg["point"], lg["type"], lg["hub"], lg["produit"])].append(lg)
@@ -424,8 +426,9 @@ def _group(legs: list) -> list:
     for key in sorted(by_key):
         cur = None
         for lg in sorted(by_key[key], key=lambda g: (g["jmax"], g["jmin"], g["cmd"])):
-            if cur and max(cur["jmin"], lg["jmin"]) <= min(cur["jmax"], lg["jmax"]):
-                cur["jmin"], cur["jmax"] = max(cur["jmin"], lg["jmin"]), min(cur["jmax"], lg["jmax"])
+            lo, hi = (max(cur["jmin"], lg["jmin"]), min(cur["jmax"], lg["jmax"])) if cur else (1, 0)
+            if cur and any(lo <= d <= hi for d in points[key[0]]):
+                cur["jmin"], cur["jmax"] = lo, hi
                 cur["legs"].append(lg)
             else:
                 cur = dict(key=key, jmin=lg["jmin"], jmax=lg["jmax"], legs=[lg])
@@ -456,7 +459,7 @@ def _write_outputs(inp, res, data_dir: Path) -> dict:
                     kg_mode[e["canal"]] += q
 
     rows_pts, rows_tr = [], []
-    for n, g in enumerate(_group(legs), start=1):
+    for n, g in enumerate(_group(legs, inp.points), start=1):
         lid = f"L{n:04d}"
         point, typ, hub, prod = g["key"]
         agg = defaultdict(float)
