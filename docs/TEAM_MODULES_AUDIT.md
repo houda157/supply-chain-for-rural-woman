@@ -94,3 +94,15 @@ lines), then stock correction 4c, then M6. Verified: `--weeks 4 --scale 4`
 passes with no contract problem; 118 tests green. Physical module moves into
 `src/projetro/m3-m6` were **not** done — locations kept, imports unified
 through the runner/bridge instead (lower risk, same behaviour).
+
+**Update (feedback-loop unification):** the final demo now uses the shared
+`rcyc.r3_loop` from `run_demo_cycle.py` (multi-pass: fleet bans accumulate
+from M5-unserved lines, corrected costs from M5 reals, cheapest pass kept;
+`--feedback-passes N` maps to `iterations_max_boucle=N+1`), followed by our
+stock correction 4c (absent from their loop). The earlier bespoke one-pass
+`build_feedback` was deleted — one implementation only.
+`config/parameters.json` vault values were corrected to the r1 rich-demo
+parametres (27 keys changed: e.g. `s_max` 0.4→0.6, `alpha_max` 1.0→0.5,
+`horizon_M3_semaines` 4→2, penalty 10→15); `canonical_m2` keeps the approved
+structural decisions (`s_max=0.40`, `alpha_max=1.0`, lexicographic) and
+overrides the mirrored keys when `parametres.csv` is generated.

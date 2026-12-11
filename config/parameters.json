@@ -12,7 +12,8 @@
       "buyer contracts + commercial pricing / demand-response tables",
       "canonical [T] contracts in data/contracts (producer_registry, harvest_zone_params, candidate_sites, transport_quotes, ...)",
       "full Gurobi license for national-scale solves (restricted ~2000 vars)"
-    ]
+    ],
+    "vault_values_source": "vault_shared values copied from the r1 rich-demo parametres.csv (scenarios/data_gen.py); canonical_m2 keeps the approved structural decisions (s_max=0.40 hard, alpha_max=1.0, lexicographic) and overrides the mirrored vault keys when parametres.csv is generated for the final demo."
   },
   "canonical_m2": {
     "s_max": {
@@ -30,10 +31,10 @@
       "description": "lexicographic = cost first, then max fairness; weighted = cost - lam_eq*sum(alpha)."
     },
     "lam_eq": {
-      "value": 1.0,
+      "value": 0.5,
       "unit": "DT per fairness unit",
       "owner": "M2",
-      "source": "[A] demo",
+      "source": "[A] r1 rich demo lambda_equite_dt",
       "description": "Weighted-mode trade-off only; ignored under lexicographic mode."
     },
     "alpha_max": {
@@ -44,10 +45,10 @@
       "description": "Upper bound of alpha_equity[p]."
     },
     "unserved_penalty_tnd_per_kg": {
-      "value": 10.0,
+      "value": 15.0,
       "unit": "DT/kg",
       "owner": "M2",
-      "source": "[A] demo (parametres penalite_non_servi_dt_kg)",
+      "source": "[A] r1 rich demo penalite_non_servi_dt_kg",
       "description": "Penalty per kg of grouped order left unserved (u_c)."
     },
     "max_lead_weeks": {
@@ -81,17 +82,17 @@
       "description": "Aggregation radius for candidate-site clustering (0 = off)."
     },
     "n_max_hubs": {
-      "value": 2.0,
+      "value": 3.0,
       "unit": "count",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum hubs opened by M1."
     },
     "budget_investissement_dt": {
-      "value": 200000.0,
+      "value": 450000.0,
       "unit": "DT",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Total investment budget cap for hub capex."
     },
     "taux_actualisation": {
@@ -116,10 +117,10 @@
       "description": "1 allows new-build hub options."
     },
     "pente_max_pct": {
-      "value": 15.0,
+      "value": 20.0,
       "unit": "percent",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum site slope (E17 feasibility)."
     },
     "distance_oued_min_m": {
@@ -130,10 +131,10 @@
       "description": "Minimum flood setback from a watercourse (E17)."
     },
     "distance_route_max_m": {
-      "value": 2000.0,
+      "value": 3000.0,
       "unit": "m",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum distance from site to a road (E17)."
     },
     "volume_min_hub_kg": {
@@ -151,17 +152,17 @@
       "description": "Minimum spacing between opened hubs (0 = off)."
     },
     "distance_max_rattachement_km": {
-      "value": 100.0,
+      "value": 90.0,
       "unit": "km",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum producer/zone attachment distance to a hub."
     },
     "temps_max_frais_min": {
-      "value": 120.0,
+      "value": 150.0,
       "unit": "minutes",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum fresh-product time budget in M1 (E13-style)."
     },
     "k_hubs_candidats": {
@@ -179,10 +180,10 @@
       "description": "Assumed daily collection trips per hub in M1 transport cost."
     },
     "salaire_chauffeur_dt_h": {
-      "value": 5.0,
+      "value": 6.0,
       "unit": "DT/h",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Driver wage used in M1 transport cost."
     },
     "taux_remplissage_M1": {
@@ -193,38 +194,38 @@
       "description": "Vehicle fill rate assumed in M1 transport cost."
     },
     "prix_gasoil_dt_l": {
-      "value": 2.0,
+      "value": 2.2,
       "unit": "DT/L",
       "owner": "M1/M5",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Diesel price for vehicle operating costs."
     },
     "beta_l_kg_m": {
-      "value": 1e-05,
+      "value": 2e-05,
       "unit": "L/(kg·m)",
       "owner": "M1/M5",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Slope/load fuel coefficient (load-dependent cost term)."
     },
     "cout_manutention_hub_dt_kg": {
-      "value": 0.05,
+      "value": 0.08,
       "unit": "DT/kg",
       "owner": "M2/M4",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Hub handling cost per kg (single cost owner)."
     },
     "penalite_offre_non_collectee_dt_kg": {
-      "value": 5.0,
+      "value": 4.0,
       "unit": "DT/kg",
       "owner": "M1",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Penalty per kg of declared offer not collected."
     },
     "penalite_non_servi_dt_kg": {
-      "value": 10.0,
+      "value": 15.0,
       "unit": "DT/kg",
       "owner": "M2/M4",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Penalty per kg of order demand left unserved."
     },
     "variante_risque_M1": {
@@ -277,10 +278,10 @@
       "description": "Solver time limit."
     },
     "mip_gap": {
-      "value": 0.0,
+      "value": 0.01,
       "unit": "fraction",
       "owner": "M1/M5",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Solver relative MIP gap tolerance."
     },
     "jours_ouvres": {
@@ -298,38 +299,38 @@
       "description": "Hub dwell/turnaround delay added per hub leg."
     },
     "cout_km_reference_dt": {
-      "value": 0.6,
+      "value": 1.6,
       "unit": "DT/km",
       "owner": "R2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Reference truck cost per km (R2 weekly cost estimates)."
     },
     "charge_moyenne_kg": {
-      "value": 400.0,
+      "value": 90.0,
       "unit": "kg",
       "owner": "R2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Average vehicle payload converting DT/km to DT/kg."
     },
     "seuil_navette_1j_min": {
-      "value": 90.0,
+      "value": 150.0,
       "unit": "minutes",
       "owner": "R2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Max shuttle drive time for a 1-day inter-hub shuttle."
     },
     "kg_moyen_commande": {
-      "value": 5.0,
+      "value": 10.0,
       "unit": "kg",
       "owner": "R2/M6",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Average individual order size (fee↔per-kg conversions)."
     },
     "delai_commande_min_jours": {
-      "value": 2.0,
+      "value": 3.0,
       "unit": "days",
       "owner": "R2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Minimum promised delay for generated orders."
     },
     "delai_commande_max_jours": {
@@ -347,24 +348,24 @@
       "description": "Deterministic seed for weekly order generation."
     },
     "alpha_max": {
-      "value": 1.0,
+      "value": 0.5,
       "unit": "fraction",
       "owner": "M2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Cap on the fairness rate alpha[p]; canonical = maths domain bound 1.0."
     },
     "lambda_equite_dt": {
-      "value": 0.0,
+      "value": 0.5,
       "unit": "DT per fairness unit",
       "owner": "M2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Weighted-fairness trade-off (vault solver only; 0 under canonical lexicographic mode)."
     },
     "s_max": {
-      "value": 0.4,
+      "value": 0.6,
       "unit": "fraction",
       "owner": "M2",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Max share of one grouped order from a single producer. Canonical hard cap 0.40 (maths §4 example; >=3 producers per order)."
     },
     "rho_marge_offre": {
@@ -389,17 +390,17 @@
       "description": "Expiry-urgency bonus for near-expiry stock in vault M2 (legacy demo only)."
     },
     "horizon_M3_semaines": {
-      "value": 4.0,
+      "value": 2.0,
       "unit": "weeks",
       "owner": "M3",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Rolling-horizon length of the M3 stock MILP."
     },
     "penalite_rupture_dt_kg": {
-      "value": 6.0,
+      "value": 8.0,
       "unit": "DT/kg",
       "owner": "M3",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Stock-out penalty in M3."
     },
     "penalite_stock_securite_dt_kg": {
@@ -417,10 +418,10 @@
       "description": "Max producer deposits scheduled per week in M3."
     },
     "seuil_economie_km": {
-      "value": 3.0,
+      "value": 4.0,
       "unit": "km",
       "owner": "M5",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Minimum Clarke-Wright saving to keep a candidate pair (step 1)."
     },
     "k_min_liens": {
@@ -431,10 +432,10 @@
       "description": "Minimum candidate links kept per stop in the step-2 graph."
     },
     "penalite_non_servi_M5_dt": {
-      "value": 1000.0,
+      "value": 1500.0,
       "unit": "DT/line",
       "owner": "M5",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Penalty per unserved stop line in the M5 VRPTW."
     },
     "heure_cueillette_min": {
@@ -452,10 +453,10 @@
       "description": "1 enables the load/slope fuel term (linearized W variables)."
     },
     "frais_max_dt": {
-      "value": 8.0,
+      "value": 9.0,
       "unit": "DT/order",
       "owner": "M6",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Maximum delivery fee level allowed."
     },
     "ecart_frais_max_dt": {
@@ -473,10 +474,10 @@
       "description": "Maximum commission rate on sales."
     },
     "frais_fixes_plateforme_dt_semaine": {
-      "value": 10.0,
+      "value": 40.0,
       "unit": "DT/week",
       "owner": "M6",
-      "source": "[A] synthetic demo",
+      "source": "[A] r1 rich demo (scenarios/data_gen.py)",
       "description": "Weekly fixed platform cost in the margin objective."
     },
     "iterations_max_boucle": {

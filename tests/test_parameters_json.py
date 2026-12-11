@@ -21,7 +21,13 @@ def test_parameters_json_complete_and_explained():
     for cle, entry in vault.items():
         assert set(entry) >= {"value", "unit", "owner", "source", "description"}, cle
         assert entry["description"].strip(), cle
-    assert vault["s_max"]["value"] == 0.4 and vault["alpha_max"]["value"] == 1.0
+    # vault_shared mirrors the r1 rich demo; canonical_m2 keeps the approved
+    # structural decisions and overrides s_max/alpha_max at apply time.
+    assert cfg["vault_shared"]["s_max"]["value"] == 0.6
+    assert cfg["vault_shared"]["alpha_max"]["value"] == 0.5
+    assert cfg["canonical_m2"]["alpha_max"]["value"] == 1.0
+    assert cfg["canonical_m2"]["unserved_penalty_tnd_per_kg"]["value"] == \
+        cfg["vault_shared"]["penalite_non_servi_dt_kg"]["value"]
 
 
 def test_final_demo_runs_from_synthetic_folder(tmp_path, monkeypatch):

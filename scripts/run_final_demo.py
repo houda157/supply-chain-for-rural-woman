@@ -182,50 +182,28 @@ def run_package_m2_week(d: Path, t: int, week_map, rcyc) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# R3-lite: M4<->M5 feedback (one pass) + stock correction 4c
+# R3 feedback: shared rcyc.r3_loop (multi-pass, keep-cheapest) + stock 4c
 # --------------------------------------------------------------------------- #
-def build_feedback(d: Path, t: int, rcyc) -> None:
-    """Write couts_corriges.csv + interdits_flotte.csv from M5 week-t results."""
-    crp = rcyc.read(d, "cout_reel_points.csv")
-    crp = crp[crp["semaine"].astype(int) == t].copy()
-    crp["quantite_kg"] = crp["quantite_kg"].astype(float)
-    crp["cout_detour_dt"] = crp["cout_detour_dt"].astype(float)
-    rows = []
-    for (hub, producer), g in crp[crp["type_arret"] == "collecte"].groupby(
-            ["hub_id", "point_id"]):
-        kg = g["quantite_kg"].sum()
-        if kg > 0:
-            rows.append([t, "collecte", hub, producer,
-                         round(float(g["cout_detour_dt"].sum()) / kg, 4)])
-    for (hub, zone), g in crp[crp["type_arret"] == "livraison"].groupby(
-            ["hub_id", "zone_id"]):
-        kg = g["quantite_kg"].sum()
-        if kg > 0:
-            rows.append([t, "livraison", hub, zone,
-                         round(float(g["cout_detour_dt"].sum()) / kg, 4)])
-    cols = ["semaine", "type_cout", "hub_id", "element_id", "cout_dt_kg"]
-    path = d / "couts_corriges.csv"
-    old = rcyc.read(d, "couts_corriges.csv") if path.exists() else pd.DataFrame(columns=cols)
-    if len(old):
-        old = old[old["semaine"].astype(int) != t]
-    pd.concat([old, pd.DataFrame(rows, columns=cols)]).to_csv(path, index=False)
+def _set_parametre(d: Path, cle: str, value, rcyc) -> None:
+    par = rcyc.read(d, "parametres.csv")
+    if (par["cle"] == cle).any():
+        par.loc[par["cle"] == cle, "valeur"] = str(value)
+    else:
+        par.loc[len(par)] = [cle, str(value), "", "run_final_demo"]
+    par.to_csv(d / "parametres.csv", index=False)
 
-    ns5 = rcyc.read(d, "non_servis_M5.csv")
-    ns5 = ns5[ns5["semaine"].astype(int) == t]
-    pts = rcyc.read(d, "points_M4.csv")
-    pts = pts[pts["semaine"].astype(int) == t].set_index("ligne_id")
-    irows = []
-    for r in ns5.itertuples(index=False):
-        line = pts.loc[r.ligne_id]
-        for cid in str(line["commande_ids"]).split(";"):
-            if cid:
-                irows.append([t, cid, r.type_arret, r.point_id, r.produit_id])
-    icols = ["semaine", "commande_id", "type_arret", "point_id", "produit_id"]
-    ipath = d / "interdits_flotte.csv"
-    iold = rcyc.read(d, "interdits_flotte.csv") if ipath.exists() else pd.DataFrame(columns=icols)
-    if len(iold):
-        iold = iold[iold["semaine"].astype(int) != t]
-    pd.concat([iold, pd.DataFrame(irows, columns=icols)]).to_csv(ipath, index=False)
+
+def _ensure_loop_files(d: Path) -> None:
+    """r3_loop writes couts_corriges only when it actually reruns; the demo
+    contract expects both loop files to exist after every week."""
+    cols = {
+        "couts_corriges.csv": ["semaine", "type_cout", "hub_id", "element_id", "cout_dt_kg"],
+        "interdits_flotte.csv": ["semaine", "commande_id", "type_arret", "point_id", "produit_id"],
+    }
+    for name, c in cols.items():
+        p = d / name
+        if not p.exists():
+            pd.DataFrame(columns=c).to_csv(p, index=False)
 
 
 def stock_correction_4c(d: Path, t: int, rcyc) -> None:
@@ -384,13 +362,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"week {t} {name} ok")
         if crashed:
             break
-        for _ in range(max(0, a.feedback_passes)):
-            build_feedback(d, t, rcyc)
-            run_M4(t, d)
-            run_M5(t, str(d), sans_filtre=True)
-            print(f"week {t} feedback M4/M5 ok")
         if a.feedback_passes > 0:
+            # Single shared feedback-loop implementation (rcyc.r3_loop):
+            # parametres iterations_max_boucle counts passes incl. the first,
+            # so --feedback-passes N re-runs means iterations = N + 1.
+            _set_parametre(d, "iterations_max_boucle", a.feedback_passes + 1, rcyc)
+            try:
+                rcyc.r3_loop(d, t, lambda tt: run_M4(tt, d),
+                             lambda tt: run_M5(tt, str(d), sans_filtre=True))
+            except Exception as e:
+                problems.append(f"week {t} R3 loop CRASH: {type(e).__name__}: {e}")
+                break
+            _ensure_loop_files(d)
             stock_correction_4c(d, t, rcyc)
+            print(f"week {t} feedback M4/M5 ok")
         rcyc.check_files(d, ["commandes.csv", "canaux_externes.csv",
                              "cout_reel_points.csv", "stock_hubs.csv",
                              "stock_peremption.csv", "niveaux_prix.csv",
