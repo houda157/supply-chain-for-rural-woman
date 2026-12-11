@@ -1,11 +1,20 @@
-# Python
+.venv/
+.venv-1/
 __pycache__/
+.env.venv/
+*.pyc
+.pytest_cache/
+.vscode/
+*.lic
+gurobi.lic
+scenarios_m5/
+results_m5/
+gurobi.log
+# Python
 *.py[cod]
 *.egg-info/
-.venv/
 venv/
 .env
-
 # Generated / large data (never commit binaries)
 data/raw/
 data/processed/
@@ -21,12 +30,9 @@ runs/
 *.parquet
 *.gpkg
 *.pkl
-
 # Keep contracts + registry (small, provenance-bearing)
 !data/contracts/
 !data/registry/
-
 # OS / editor
 .DS_Store
 Thumbs.db
-.vscode/
