@@ -41,11 +41,13 @@ def build_region(d: Path, *, hub_sites, zones_cueillette, producer_products,
         alt[h] = al
     prods = {}
     n = 0
-    for f, (la, lo, al, spread) in zones_cueillette.items():
+    for f, zc in zones_cueillette.items():
+        la, lo, al, spread = zc[:4]
+        east = zc[4] if len(zc) > 4 else spread  # max eastward jitter (coastal caps keep points on land)
         for k in range(rnd.choice([4, 5]) if f in ("F01", "F03") else 4):
             n += 1
             pid = f"P{n:03d}"
-            lat, lon = la + rnd.uniform(-spread, spread), lo + rnd.uniform(-spread, spread)
+            lat, lon = la + rnd.uniform(-spread, spread), lo + rnd.uniform(-spread, east)
             piste = f in ("F01", "F03") and k == 0
             prods[pid] = (lat, lon, f, producer_products[f], piste)
             alt[pid] = al + rnd.randint(-80, 150)
@@ -54,11 +56,13 @@ def build_region(d: Path, *, hub_sites, zones_cueillette, producer_products,
                         "", f, 480, 780, 12, days])
     clients = {}
     cn = 0
-    for z, (nom, la, lo) in client_zones.items():
+    for z, zc in client_zones.items():
+        nom, la, lo = zc[:3]
+        east_c = zc[3] if len(zc) > 3 else 0.02  # coastal clients: cap eastward jitter
         for k in range(4):
             cn += 1
             cid = f"C{cn:04d}"
-            lat, lon = la + rnd.uniform(-.02, .02), lo + rnd.uniform(-.02, .02)
+            lat, lon = la + rnd.uniform(-.02, .02), lo + rnd.uniform(-.02, east_c)
             sous = "labo" if (z == "Z04" and k == 0) else "marche" if k == 0 else "particulier"
             clients[cid] = (lat, lon, z)
             alt[cid] = 100
@@ -187,12 +191,12 @@ def build_sousse(d: Path) -> None:
         hub_sites={"H01": ("Zaghouan", 36.402, 10.145, 120), "H02": ("Kairouan", 35.678, 10.096, 130),
                    "H03": ("Sousse", 35.825, 10.638, 40), "H04": ("Sousse hinterland", 36.05, 10.55, 300),
                    "H05": ("Tunis sud", 36.70, 10.05, 30)},
-        zones_cueillette={"F01": (36.05, 10.55, 300, 0.05), "F02": (36.25, 10.60, 60, 0.04),
+        zones_cueillette={"F01": (36.05, 10.55, 300, 0.05, -0.01), "F02": (36.25, 10.60, 60, 0.04, -0.02),
                           "F03": (35.65, 10.10, 130, 0.06), "F04": (35.95, 10.45, 120, 0.05)},
         producer_products={"F01": ["PR01", "PR02", "PR04"], "F02": ["PR01", "PR03", "PR04"],
                            "F03": ["PR02", "PR03", "PR05"], "F04": ["PR02", "PR04", "PR05"]},
         client_zones={"Z01": ("Zaghouan", 36.40, 10.145), "Z02": ("Kairouan", 35.68, 10.10),
-                      "Z03": ("Sousse", 35.83, 10.64), "Z04": ("Tunis", 36.81, 10.18)},
+                      "Z03": ("Sousse", 35.83, 10.64, 0.005), "Z04": ("Tunis", 36.81, 10.18)},
         weights={"Z01": 0.22, "Z02": 0.18, "Z03": 0.20, "Z04": 0.40},
         grouped=[["GRP001", "C0013", "PR04", 80, 2, 4, 2], ["GRP002", "C0013", "PR02", 120, 3, 4, 2],
                  ["GRP003", "C0005", "PR05", 90, 4, 5, 1], ["GRP004", "C0014", "PR03", 100, 5, 4, 2]],
@@ -212,11 +216,11 @@ def build_sfax(d: Path) -> None:
                    "H03": ("Sfax", 34.740, 10.760, 30), "H04": ("Sidi Bouzid", 35.037, 9.486, 316),
                    "H05": ("Tunis sud", 36.70, 10.05, 30)},
         zones_cueillette={"F01": (35.037, 9.486, 316, 0.04), "F02": (35.10, 9.50, 200, 0.04),
-                          "F03": (34.45, 8.80, 320, 0.06), "F04": (34.90, 10.20, 80, 0.05)},
+                          "F03": (34.45, 8.80, 320, 0.06), "F04": (34.90, 10.20, 80, 0.05, 0.0)},
         producer_products={"F01": ["PR01", "PR02", "PR04"], "F02": ["PR01", "PR03", "PR04"],
                            "F03": ["PR02", "PR03", "PR05"], "F04": ["PR02", "PR04", "PR05"]},
-        client_zones={"Z01": ("Gabès", 33.88, 10.10), "Z02": ("Gafsa", 34.42, 8.78),
-                      "Z03": ("Sfax", 34.74, 10.76), "Z04": ("Tunis", 36.81, 10.18)},
+        client_zones={"Z01": ("Gabès", 33.88, 10.10, 0.0), "Z02": ("Gafsa", 34.42, 8.78),
+                      "Z03": ("Sfax", 34.74, 10.76, 0.005), "Z04": ("Tunis", 36.81, 10.18)},
         weights={"Z01": 0.22, "Z02": 0.18, "Z03": 0.20, "Z04": 0.40},
         grouped=[["GRP001", "C0013", "PR04", 80, 2, 4, 2], ["GRP002", "C0013", "PR02", 120, 3, 4, 2],
                  ["GRP003", "C0005", "PR05", 90, 4, 5, 1], ["GRP004", "C0014", "PR03", 100, 5, 4, 2]],

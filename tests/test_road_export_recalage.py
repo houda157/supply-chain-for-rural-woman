@@ -81,6 +81,24 @@ def test_recalage_only_out_of_band_hubs(tmp_path):
         archive_scenario(d, tmp_path / "arch", "dry_year")
 
 
+def test_region_points_stay_on_land(tmp_path):
+    """Coastal jitter caps: Sousse F02 producers / Z03 clients never east of shore."""
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scenarios"))
+    import data_regions
+
+    d = tmp_path / "sousse"
+    d.mkdir()
+    data_regions.build_sousse(d)
+    pts = pd.read_csv(d / "points.csv")
+    f02 = pts[pts["zone_cueillette_id"] == "F02"]
+    z03 = pts[pts["zone_id"] == "Z03"]
+    assert float(f02["lon"].max()) <= 10.58 + 1e-9
+    assert float(z03["lon"].max()) <= 10.645 + 1e-9
+
+
 def test_extra_candidate_sites_added(tmp_path):
     import importlib.util
     import sys

@@ -23,6 +23,10 @@ def build_sfax(d: Path) -> None:
     pts = pd.read_csv(d / "points.csv")
     pts["lat"] = (pts["lat"].astype(float) - 2.03).round(5)
     pts["lon"] = (pts["lon"].astype(float) + 1.85).round(5)
+    # Keep transplanted points on land: cap longitude by latitude band
+    # (approx. Sfax/Gabès coastline; demo-grade, documented in DATA_TO_PROVIDE).
+    caps = pts["lat"].map(lambda la: 10.85 if la > 34.2 else 10.15)
+    pts["lon"] = pts[["lon"]].assign(lon=[min(lo, cap) for lo, cap in zip(pts["lon"], caps)])["lon"]
     pts["nom"] = [NAMES.get(pid, n) for pid, n in zip(pts["point_id"], pts["nom"])]
     pts.to_csv(d / "points.csv", index=False)
 
