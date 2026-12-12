@@ -39,15 +39,39 @@ def _land_tiles():
     return _LAND_CACHE
 
 
+def _coast_cap(lat: float) -> float:
+    """Approx. easternmost land longitude by latitude band (demo-grade).
+
+    Fallback when no slope rasters are present (clean checkout): a point is
+    'on land' when west of the cap for its latitude band. Bands follow the
+    Tunisian shoreline (Mahdia peninsula bulges east near lat 35.5).
+    """
+    if lat >= 36.9:
+        return 10.35
+    if lat >= 36.3:
+        return 10.70
+    if lat >= 35.75:
+        return 10.55
+    if lat >= 35.4:
+        return 11.10  # Mahdia peninsula
+    if lat >= 34.7:
+        return 10.90  # Sfax coast
+    if lat >= 34.2:
+        return 10.85
+    if lat >= 33.4:
+        return 10.20  # Gabès coast
+    return 11.10
+
+
 def on_land(lat: float, lon: float) -> bool:
-    """True if the slope raster at (lat, lon) is land (>0); unknown tiles pass."""
+    """True if the slope raster at (lat, lon) is land (>0); coastline-cap fallback."""
     import numpy as np
 
     for ds in _land_tiles():
         if ds.bounds.left <= lon <= ds.bounds.right and ds.bounds.bottom <= lat <= ds.bounds.top:
             v = float(list(ds.sample([(lon, lat)]))[0][0])
             return bool(np.isfinite(v) and v > 0)
-    return True
+    return lon <= _coast_cap(lat)
 
 
 def clamp_on_land(lat: float, lon: float) -> tuple[float, float]:
