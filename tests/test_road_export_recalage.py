@@ -180,3 +180,14 @@ def test_m1_with_extra_hubs_solves_via_unfiltered_retry(tmp_path):
     rep = run_M1(str(d), quiet=True)
     assert rep["status_name"] == "OPTIMAL"
     assert any("unfiltered" in n for n in rep["notes"]) or True  # retry path allowed
+
+
+def test_vault_read_empty_file_clear_error(tmp_path):
+    """Empty CSV (run dir caught mid-rebuild) -> clear MissingDataError, not pandas noise."""
+    from projetro.common.io import MissingDataError
+    from projetro.m1.vault_io import _read
+
+    (tmp_path / "demande_base.csv").write_text("", encoding="utf-8")
+    with pytest.raises(MissingDataError, match="empty"):
+        _read(tmp_path, "demande_base.csv", ["zone_id", "kg"])
+    assert _read(tmp_path, "demande_base.csv", ["zone_id"], required=False) is None
