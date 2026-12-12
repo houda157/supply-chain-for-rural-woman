@@ -75,7 +75,15 @@ def _read(data_dir: Path, name: str, columns: list[str], *, required: bool = Tru
         if required:
             raise MissingDataError(f"M1: missing file {path} (columns: {columns})")
         return None
-    df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+    try:
+        df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+    except pd.errors.EmptyDataError:
+        if required:
+            raise MissingDataError(
+                f"M1: file {path} is empty (no header); run dirs are rebuilt "
+                "from scratch on every run — rerun the scenario, and do not "
+                "run two scenarios into the same run dir at the same time") from None
+        return None
     df.columns = [c.strip() for c in df.columns]
     missing = [c for c in columns if c not in df.columns]
     if missing:

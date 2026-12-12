@@ -8,10 +8,8 @@ seeded, not official statistics.
 """
 from __future__ import annotations
 
-import json
 import random
 import sys
-from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -24,32 +22,65 @@ SEASON = {"PR01": [0.6, 1.0, 1.3, 1.3, 1.0, 0.7], "PR02": [1.0, 1.0, 1.1, 1.1, 1
           "PR03": [0.8, 0.9, 1.0, 1.2, 1.2, 1.0], "PR04": [0.7, 0.8, 1.0, 1.2, 1.3, 1.3],
           "PR05": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}
 
-COAST = Path(__file__).resolve().parent / "littoral_tunisie.json"
+_LAND_CACHE: list | None = None
 
 
-@lru_cache(maxsize=1)
-def _coast() -> list:
-    return json.loads(COAST.read_text(encoding="utf-8"))["contour"]
+def _land_tiles():
+    """Slope rasters as a land mask (sea samples are exactly 0.0)."""
+    global _LAND_CACHE
+    if _LAND_CACHE is None:
+        import rasterio
+
+        root = Path(__file__).resolve().parents[1]
+        _LAND_CACHE = []
+        for p in sorted((root / "data" / "processed" / "tiles").glob("tile_*_*.slope_pct.tif")):
+            ds = rasterio.open(p)
+            _LAND_CACHE.append(ds)
+    return _LAND_CACHE
+
+
+def _coast_cap(lat: float) -> float:
+    """Approx. easternmost land longitude by latitude band (demo-grade).
+
+    Fallback when no slope rasters are present (clean checkout): a point is
+    'on land' when west of the cap for its latitude band. Bands follow the
+    Tunisian shoreline (Mahdia peninsula bulges east near lat 35.5).
+    """
+    if lat >= 36.9:
+        return 10.35
+    if lat >= 36.3:
+        return 10.70
+    if lat >= 35.75:
+        return 10.55
+    if lat >= 35.4:
+        return 11.10  # Mahdia peninsula
+    if lat >= 34.7:
+        return 10.90  # Sfax coast
+    if lat >= 34.2:
+        return 10.85
+    if lat >= 33.4:
+        return 10.20  # Gabès coast
+    return 11.10
 
 
 def on_land(lat: float, lon: float) -> bool:
-    """True if (lat, lon) is inside the mainland outline (OSM coastline, ray casting; no GIS package or tile needed)."""
-    inside, c = False, _coast()
-    for (x1, y1), (x2, y2) in zip(c, c[1:]):
-        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
-            inside = not inside
-    return inside
+    """True if the slope raster at (lat, lon) is land (>0); coastline-cap fallback."""
+    import numpy as np
+
+    for ds in _land_tiles():
+        if ds.bounds.left <= lon <= ds.bounds.right and ds.bounds.bottom <= lat <= ds.bounds.top:
+            v = float(list(ds.sample([(lon, lat)]))[0][0])
+            return bool(np.isfinite(v) and v > 0)
+    return lon <= _coast_cap(lat)
 
 
 def clamp_on_land(lat: float, lon: float) -> tuple[float, float]:
     """Shift west (~1 km steps, max ~40 km) until on land; deterministic."""
-    if on_land(lat, lon):
-        return lat, lon
     for _ in range(40):
-        lon -= 0.01
         if on_land(lat, lon):
-            return lat, round(lon - 0.01, 5)  # one more step: off the beach
-    raise ValueError(f"no land within 40 km west of ({lat}, {lon})")
+            return lat, lon
+        lon -= 0.01
+    return lat, lon
 
 
 def ensure_on_land(pts: pd.DataFrame) -> pd.DataFrame:

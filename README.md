@@ -1,113 +1,112 @@
 # Projet RO — Supply-chain optimization for rural women (M1–M6)
 
-Collection / quality-control / storage hubs for Tunisian forest products collected by women.
-Olive and hub transformation are **out of scope**.
+Collection / quality-control / storage hubs for Tunisian forest products
+collected by rural women. Olive-oil and hub transformation are **out of scope**.
 
-- **Maths & interfaces:** [`Projet_RO_Reference_Mathematique_Consolidee_v1.1.md`](Projet_RO_Reference_Mathematique_Consolidee_v1.1.md)
-- **M1 end to end:** [`docs/M1_END_TO_END.md`](docs/M1_END_TO_END.md)
-- **M2 end to end:** [`docs/M2_END_TO_END.md`](docs/M2_END_TO_END.md)
-- **Data sources & file formats:** [`docs/DATA_SOURCES_AND_FORMATS.md`](docs/DATA_SOURCES_AND_FORMATS.md)
-- **Source manifest:** [`data/registry/source_manifest.csv`](data/registry/source_manifest.csv)
+**Thesis:** *Projet_RO_Reference_Mathematique_Consolidee_v1.1.md* (repo root) is
+the single mathematical reference; [docs/M1_END_TO_END.md](docs/M1_END_TO_END.md)
+and [docs/M2_END_TO_END.md](docs/M2_END_TO_END.md) describe the two canonical
+pipelines, [docs/TEAM_MODULES_AUDIT.md](docs/TEAM_MODULES_AUDIT.md) audits every
+team module against it, and [docs/DATA_TO_PROVIDE.md](docs/DATA_TO_PROVIDE.md)
+lists exactly which real data is still to supply.
 
-## Non-negotiable policies
-
-1. **Gurobi-first.** Every LP/MILP (M1–M6) uses `gurobipy`. Graph shortest-path/GIS use native tools (`networkx`, `osmnx`, `rasterio`), not Gurobi.
-2. **Real data only.** No synthetic values. Loaders fail loud when a required real file is missing.
-3. **Provenance tags** on every scalar: `[V]` verified, `[K]` known public, `[A]` documented assumption, `[T]` to be collected.
-4. **One quantity consumed once; one cost, one owner.** M1 costs are strategic estimates; M5 costs are realized and recalibrate — never added as separate expenses.
-5. **Two time axes.** M1 uses `m1_period_id` (strategic). M2–M6 use ISO `week_id` (`YYYY-Www`). Never equate them.
-
-## Environment
-
-- Python 3.13, `gurobipy 13`, `pandas 3`, `pyarrow`, `networkx`, `pydantic`, `pyyaml`, `pytest`.
-- **Gurobi license:** installed license is *restricted, non-production, expires 2027-11-29* (≈2000 vars/constrs). Tiny tests run now; real M1/M5 need an academic/full license. Set `PROJETRO_GUROBI_RESTRICTED=0` once the full license is installed.
-- GIS extras (optional): `pip install -e ".[geo]"` → `osmnx`, `geopandas`, `rasterio`, `pyproj`.
-
-## Install & test
-
-```powershell
-pip install -e ".[dev]"
-pytest
-```
-
-## M2 + dashboard quickstart
-
-```powershell
-# 1. run the allocation demo (restricted license is enough)
-python scripts\run_m2.py --demo --run-dir data\outputs\m2_demo
-
-# 2. if M1 demo outputs exist, point the dashboard at them
-python scripts\run_m1.py --demo --run-dir data\outputs\m1_demo
-python scripts\run_dashboard.py        # opens Streamlit in the browser
-```
-
-The dashboard shows M1 hubs/capacities/costs, M2 allocations/orders/fairness,
-and a Tunisia map (ADM2 polygons shaded by WorldPop female 15–64, open hubs).
-Map tiles use OpenStreetMap; tables work offline.
-
-## Repository layout
-
-```
-src/projetro/
-  common/        units, ids, schemas, validation, io, versioning, gurobi_utils, config
-  preprocessing/ road graph, path cache, scenarios, transport costs, grid   (Phase 1)
-  m1/            hub location MILP (Gurobi)                                 (Phase 2)
-  m2/            grouped-order allocation LP (Gurobi)                       (Phase 3)
-  m3/            inventory schema + conservation only (solver blocked)      (Phase 4)
-  m4/            weekly flow LP (Gurobi, duals)                             (Phase 6)
-  m5/            filter + VRPTW MILP (Gurobi)                               (Phase 7)
-  m6/            pricing PLM (Gurobi, source-exact)                         (Phase 5)
-tests/           test_units, test_contracts, test_gurobi_smoke
-data/
-  raw/           real binaries (OSM/DEM/WorldPop/DGF/INS) — not committed
-  contracts/     team-supplied CSVs (schemas in docs) — fail-loud if absent
-  processed/     generated parquet
-  scenarios/     closure files + probabilities
-  registry/      source_manifest.csv, parameters.csv
-runs/<run_id>/   solver_logs/, solutions/, kpis/, inputs_manifest.json
-```
-
-## Real data already available on this machine
-
-Root: `C:\Users\HP\Downloads\data\SmartCapex_COMPLETE_DATA_PACK\03_Matrices_et_Donnees_Spatiales\`
-(override with env var `PROJETRO_DATA_ROOT`).
-
-- `tunisia-260925.osm.pbf` — OSM Tunisia, 2025-09-25 (roads → M1/M4/M5)
-- `tunisia_adm2_geoboundaries.geojson` — admin boundaries
-- `tun_pop_2024_CN_100m_R2025A_v1.tif` — WorldPop total population 100 m
-- `copernicus_glo30_N30..N37_E007..E011.tif` — Copernicus GLO-30 DEM (slope → M1 E17)
-
-Fetchable real data (see `docs/DATA_SOURCES_AND_FORMATS.md` §2): WorldPop female 15–64 age-sex TIFs (M1 E1), DGF/FAO-IFPON forest stats, La Poste domestic tariff (real 2025 values), INS RGPH 2024, Map Tunisia admin+census.
-
-## Gurobi helper usage
-
-```python
-from projetro.common import gurobi_utils as g
-
-m = g.gp.Model()
-g.configure_model(m, name="m1_hub_location", mip_gap=0.01, time_limit_s=600,
-                  log_path="runs/<run_id>/solver_logs/m1.log")
-report = g.solve_and_report(m)      # size-guarded; status/obj/bound/gap
-if report["status_name"] == "INFEASIBLE":
-    g.dump_iis(m, "runs/<run_id>/solutions/m1_iis.ilp")
-```
-
-## Build order (from maths §12.2)
-
-`Phase 0 scaffold (done) → 1 road/GIS + real data ingestion → 2 M1 (done) → 3 M2 (done) → 4 M3 schema → 5 M6 → 6 M4 → 7 M5 → 8 feedback loop → 9 QA`.
-
-**M3 is blocked** on the team's objective/lot/expiry spec (maths §5, §11); **M3 status (updated):** the team's rolling-horizon MILP (`m3_stock_tampon.py`) is implemented and merged (decision D3 in `docs/TEAM_MODULES_AUDIT.md`); the maths §5 interface remains the contract it must satisfy.
-
-## Download data & check (one command)
+## Quickstart
 
 ```powershell
 git clone https://github.com/houda157/supply-chain-for-rural-woman.git
 cd supply-chain-for-rural-woman
-powershell -File scripts\setup_and_check.ps1                 # pull + verify tracked data + fast tests
-powershell -File scripts\setup_and_check.ps1 -DownloadHeavy  # + OSM PBF download/rebuild if missing
-powershell -File scripts\setup_and_check.ps1 -FullDemo       # + unified final demo (2 weeks)
+pip install -r requirements.txt        # gurobipy, pandas, streamlit (+folium), rich, networkx, pytest
+powershell -File scripts\setup_and_check.ps1            # pull + verify data + fast tests
+powershell -File scripts\setup_and_check.ps1 -DownloadHeavy   # + OSM PBF / heavy layers if missing
 ```
 
-Tracked in git: synthetic demo inputs (`data/synthetic_tunisia_2026/`), demo outputs, processed grid/M1 tables and the WorldPop raster. Not in git (regenerable, several files exceed GitHub's 100 MB limit): road-graph tiles, slope rasters, OSM GPKG — the script prints the exact rebuild commands. Parameters live in one explained file: `config/parameters.json` (edit a `value`, re-run).
+Then pick your entry point:
 
-Scenario excursions (vault stack, terminal viewer): `python scenarios\01_baseline.py` … `09_sousse.py` (~15 s each); Streamlit UI (map + scenarios): `python scripts\run_dashboard.py` launches the team's multipage UI (`app/serveur.py`, MapLibre map, 8 scenarios) by default; add `--canonical` for our single-page dashboard (`dashboard/app.py`, Plotly). Install the UI deps once with `python -m pip install -r requirements.txt` (or `setup_and_check.ps1 -InstallDeps`), then generate its run data with `scenarios\01_baseline.py` so `tests/test_app.py` executes instead of skipping. Data still to provide (real `[T]` replacements + R2/R3 gaps): `docs/DATA_TO_PROVIDE.md`.
+```powershell
+# Unified final demo (canonical M2 bridged into the vault M1->M6 cycle)
+python scripts\run_final_demo.py --data-dir runs\final_demo --weeks 3
+
+# Road-following demo on the real directed road graph (M5 filter on)
+python scripts\run_road_demo.py --data-dir runs\road_demo_rich --weeks 3
+
+# Scenario excursions (terminal viewer, ~15 s each): baseline, one-hub,
+# postal squeeze, processing bottleneck, fleet breakdown, demand surge,
+# dry year, fairness weighting, Sousse (Sahel), Sfax (south-east)
+python scenarios\01_baseline.py        # … through 10_sfax.py
+
+# UIs
+python scripts\run_dashboard.py            # R1 multipage app (Folium/MapLibre map)
+streamlit run app\main.py                  # same, directly
+python scripts\run_dashboard.py --canonical  # canonical single-page dashboard (Plotly)
+
+# Full test suite
+python -m pytest -q
+```
+
+## Architecture
+
+All optimization is **Gurobi** (`gurobipy`); GIS/graph work uses
+`networkx`/`rasterio`/`geopandas`. Two cooperating stacks share one demo
+pipeline, connected by an explicit bridge (`src/projetro/common/bridge.py`):
+
+| Module | Role | Model | Code |
+|---|---|---|---|
+| R2 | weekly costs, orders, road layer | — (data) | `scripts/run_demo_cycle.py` stand-ins; real export in `src/projetro/preprocessing/vault_road_export.py` |
+| M1 | hub location + strategic forecasts | MILP (§3) | `src/projetro/m1/` (canonical + `vault_io.py` adapter) |
+| M2 | order allocation | **LP** (§4) | canonical `src/projetro/m2/` (final demo) · vault `m2_affectation.py` (scenarios) |
+| M3 | buffer stock (dépôt-vente) | MILP (§5 interface) | `m3_stock_tampon.py` |
+| M4 | weekly flows over channels | **LP** (§6) | `m4_flux_canaux.py` |
+| M5 | vehicle routing (VRPTW) | MILP (§7) | `src/m5/` |
+| M6 | pricing / margin | MILP (§8, source-exact) | `module6_tarification/` |
+| R3 | M4↔M5 feedback loop + M1 recalibration | — | `r3_loop` in `run_demo_cycle.py`; `src/projetro/r3/recalage.py` |
+
+The canonical weekly chain is
+`run_phase1.py` (E1–E19 compile → readiness → M1 solve → M2); the vault cycle
+(`run_demo_cycle.py`, used by all scenarios) is the working end-to-end proof
+on demo data. `run_final_demo.py` runs the canonical M2 inside the vault
+cycle via the bridge.
+
+## Data: real, synthetic, missing
+
+- **Real (in repo):** OSM-derived block context (forest/post distances,
+  20,415 blocks), WorldPop female 15–64 zone population, adaptive grid,
+  La Poste tariff JSON, DEM slope products (heavy rasters regenerable).
+- **Synthetic (labelled `[A]`, replaceable):** `data/synthetic_tunisia_2026/`
+  (20 vault-format inputs) and every value in `config/parameters.json` —
+  the single explained parameter file. Swap the folder + values for real
+  data and re-run with `--input-dir … --scale 1`; no code change needed.
+- **Still to provide (`[T]`):** producer census/offers, DGF quotas & yields,
+  verified candidate-hub inventory, transport quotes & fleet, buyer
+  contracts and M6 commercial tables — itemised in
+  [docs/DATA_TO_PROVIDE.md](docs/DATA_TO_PROVIDE.md).
+
+## Policies (enforced by loaders/tests)
+
+1. **Gurobi-first** for every LP/MILP; graph/GIS tools only for paths.
+2. **Real path fails loud:** missing/placeholder/empty inputs are listed
+   blockers, never silently filled. Demo values are always labelled
+   `[A]` / `official: false` and live outside the real contracts.
+3. **Provenance tags** on every scalar: `[V]` verified, `[K]` known public,
+   `[A]` assumed/demo, `[T]` to be collected.
+4. **One quantity consumed once; one cost, one owner** (shared offer/quota
+   ledgers; M5 realized costs recalibrate M1/M4, never double-counted).
+5. **Two time axes:** M1 `m1_period_id` (strategic) vs M2–M6 `week_id`;
+   mapping is explicit (`bridge.WeekMap`), never guessed.
+
+## Gurobi license
+
+The installed license is *restricted, non-production, expires 2027-11-29*
+(≈2,000 vars/constraints) — all demos are sized to fit it. National/real-scale
+solves need the free academic license: `grbgetkey <KEY>`, then
+`setx PROJETRO_GUROBI_RESTRICTED 0`. Oversized models fail loudly with
+`LicenseCapacityError`, never silently wrong. See
+[docs/GUROBI_LICENSE.md](docs/GUROBI_LICENSE.md).
+
+## Documentation
+
+- Maths reference: `Projet_RO_Reference_Mathematique_Consolidee_v1.1.md`
+- End-to-end: [M1](docs/M1_END_TO_END.md) · [M2](docs/M2_END_TO_END.md)
+- Team modules audit (Gurobi + maths per file): [docs/TEAM_MODULES_AUDIT.md](docs/TEAM_MODULES_AUDIT.md)
+- Data to provide / R2–R3 gaps: [docs/DATA_TO_PROVIDE.md](docs/DATA_TO_PROVIDE.md)
+- Formats & sources: [docs/DATA_SOURCES_AND_FORMATS.md](docs/DATA_SOURCES_AND_FORMATS.md)
+- Vault data contract: `docs/vault/00 - Récapitulatif/Catalogue des fichiers.md`

@@ -20,6 +20,7 @@ data/raw/
 data/processed/
 data/public_proxy/
 data/demos/
+data/road_export_demo_rich/
 data/phase1_sound/
 data/synthetic_tunisia_2026/*
 !data/synthetic_tunisia_2026/README.md
